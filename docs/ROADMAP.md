@@ -1,5 +1,17 @@
 # Roadmap: the course, step by step
 
+> **Where we stopped (2026-12-06)**
+>
+> - **Done:** Step 0. The server runs and `/health` returns 200. The git repo is initialised and the initial commit `9875abc`
+>   is pushed to the public repo https://github.com/SaarSkajo/movie-reviews-server. Branches are deleted on merge,
+>   and the `protect-main` ruleset is active (PR + 1 approval + CI `check` required).
+> - **Half-done:** A1.0 has started, but only by reading Assignment 1. No decisions are written down and
+>   `docs/features/000-assignment-1-decisions.md` doesn't exist yet. The partner isn't added as a GitHub collaborator yet,
+>   so no PR can get the 1 required approval.
+> - **Next action:** `git switch -c feature/000-assignment-1-decisions`, then write
+>   `docs/features/000-assignment-1-decisions.md` from `_TEMPLATE.md`. It covers the auth rules, ownership, rating scale,
+>   search fields, delete behaviour, and whether a user gets one review per movie. Then stop for approval.
+
 We build the project **in lecture order**, one step at a time. Claude Code works **only on the step
 marked `← CURRENT`**. When a step is done and merged, tick it, move the marker, and commit this file.
 
