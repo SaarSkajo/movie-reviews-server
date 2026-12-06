@@ -1,0 +1,48 @@
+{
+  "name": "movie-reviews-server",
+  "version": "0.1.0",
+  "description": "Movies Review System - MERN + TypeScript + LLM backend",
+  "main": "dist/app.js",
+  "scripts": {
+    "start": "tsc && node --env-file=.env dist/app.js",
+    "devstart": "nodemon src/app.ts",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "tsc --noEmit && jest --runInBand --detectOpenHandles --forceExit",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --runInBand --coverage --detectOpenHandles --forceExit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "eval": "node --env-file=.env --require ts-node/register src/evaluation/runEval.ts",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test"
+  },
+  "author": "",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "express": "^5.3.0",
+    "mongoose": "^9.13.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/express": "^5.0.6",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^26.6.11",
+    "@types/supertest": "^7.2.1",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "jest": "^30.5.2",
+    "nodemon": "^3.1.14",
+    "prettier": "^3.10.2",
+    "supertest": "^7.3.2",
+    "ts-jest": "^29.4.15",
+    "ts-node": "^10.9.2",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  }
+}

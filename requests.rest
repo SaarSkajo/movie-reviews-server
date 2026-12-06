@@ -1,0 +1,4 @@
+### Health check (VS Code "REST Client" extension — Lecture 01 A)
+GET http://localhost:3000/health
+
+###

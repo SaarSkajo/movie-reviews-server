@@ -1,0 +1,54 @@
+# ── Dependencies ──────────────────────────────
+node_modules/
+.pnp
+.pnp.js
+
+# ── Build output (compiled JS from src/) ─────
+dist/
+build/
+*.tsbuildinfo
+
+# ── Environment & secrets (NEVER commit) ─────
+.env
+.env.*
+!.env.example
+!.env.test.example
+*.pem
+*.key
+
+# ── Tests & coverage ──────────────────────────
+coverage/
+.nyc_output/
+junit.xml
+
+# ── Evaluation run outputs (datasets ARE committed) ─
+src/evaluation/results/
+eval-results/
+
+# ── Logs ──────────────────────────────────────
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ── Local DB / vector dumps ───────────────────
+data/db/
+*.sqlite
+
+# ── OS files ──────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Editors ───────────────────────────────────
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+
+# ── Claude Code: personal (not shared) settings ─
+.claude/settings.local.json
+CLAUDE.local.md
