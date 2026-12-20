@@ -1,19 +1,46 @@
 # Roadmap: the course, step by step
 
-> **Where we stopped (2026-12-06)**
+> **Where we stopped (2026-12-20)**
 >
-> - **Done:** Step 0. The server runs and `/health` returns 200. The git repo is initialised and the initial commit `9875abc`
->   is pushed to the public repo https://github.com/SaarSkajo/movie-reviews-server. Branches are deleted on merge,
->   and the `protect-main` ruleset is active (PR + 1 approval + CI `check` required).
-> - **Half-done:** A1.0 has started, but only by reading Assignment 1. No decisions are written down and
->   `docs/features/000-assignment-1-decisions.md` doesn't exist yet. The partner isn't added as a GitHub collaborator yet,
->   so no PR can get the 1 required approval.
-> - **Next action:** `git switch -c feature/000-assignment-1-decisions`, then write
+> - **Done:** Step 0 and the repo setup. The public repo is https://github.com/SaarSkajo/movie-reviews-server.
+>   Branches are deleted on merge. The `protect-main` ruleset requires a PR, 1 approval from a teammate, and a passing CI `check`
+>   on an up-to-date branch. The team split is below.
+> - **Half-done:** ShirMunis has joined as a collaborator. Noa will be invited later.
+>   No decisions are written down yet, and `docs/features/000-assignment-1-decisions.md` doesn't exist.
+> - **Next action:** A1.0. `git switch -c feature/000-assignment-1-decisions`, then write
 >   `docs/features/000-assignment-1-decisions.md` from `_TEMPLATE.md`. It covers the auth rules, ownership, rating scale,
->   search fields, delete behaviour, and whether a user gets one review per movie. Then stop for approval.
+>   search fields, delete behaviour, whether a user gets one review per movie, and the movie-details response. Then stop for
+>   approval by all current collaborators.
 
-We build the project **in lecture order**, one step at a time. Claude Code works **only on the step
-marked `← CURRENT`**. When a step is done and merged, tick it, move the marker, and commit this file.
+We build the project step by step. For Assignment 1 the team works on **parallel tracks** (see "Team" below),
+so the order isn't strictly by lecture. Each developer has their own `← CURRENT (<name>)` marker, and Claude Code works
+**only on the step marked for the developer it's working with**. When a step is done and merged, tick it, move
+your marker, and commit this file.
+
+## Team (Assignment 1)
+
+| Track                     | Who                 | Steps                                                                                                                                                    |
+| ------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A: Movies + test base** | Shir (`ShirMunis`)  | A1.1–A1.4 (skeleton, Mongo + `Movie` model, `BaseController`, Jest/supertest setup + test helpers), A1.8 search                                          |
+| **B: Decisions + Auth**   | Saar (`SaarSkajo`)  | A1.0 decisions file, A1.9–A1.10 (User, register/login, `authMiddleware`, refresh rotation, logout), protect write routes + ownership checks + auth tests |
+| **C: Swagger + Reviews**  | Noa (invited later) | A1.5 Swagger setup, A1.6 Reviews CRUD (after the `Movie` and `User` models are merged), A1.7 movie details (review count + average rating)               |
+| **Shared**                | everyone            | A1.11 hardening (each on their own layers). A1.12: README by Noa, video by Shir, submission file by Saar                                                 |
+
+**Phases:**
+
+1. A1.0 decisions, approved by everyone.
+2. Foundation: A does A1.1–A1.4 and C does A1.5, in parallel.
+3. Parallel tracks: A does search, B does auth, and C does Reviews, then movie details.
+4. Together: A1.11 hardening (each person on their own layers), then A1.12 submission.
+
+**Rules:**
+
+- Each person commits from **their own GitHub account and machine**, on their own branch (`feature/NNN-…`), through a PR.
+- Every PR needs **≥ 1 approval from another teammate**. The ruleset enforces this, and a new push dismisses old approvals.
+- The **A1.0 decisions file** needs approval from **every collaborator in the repo at the time**. This is a team convention,
+  since GitHub can't enforce it per file. If Noa hasn't joined yet, it merges without her.
+- **Hotspot files** shared by the tracks are `src/server.ts` (router mounting), `src/tests/helpers/` and the Swagger config.
+  Keep changes to them small, and merge `main` into your branch often.
 
 The lectures demo with `Students` / `Posts`. In our project the resources are **Movies** and
 **Reviews** (plus **Users** for auth). The patterns are the same. If an exercise requires the exact lecture
@@ -37,7 +64,7 @@ TDD-first · clean layers, error handling, validation · Git/GitHub.
 
 Decisions for the open points are recorded in `docs/features/000-assignment-1-decisions.md` (step A1.0).
 
-- [ ] A1.0 Design decisions: auth rules, ownership, rating scale, search fields, delete behaviour, one review per user? ← CURRENT
+- [ ] A1.0 Design decisions: auth rules, ownership, rating scale, search fields, delete behaviour, one review per user? ← CURRENT (Saar)
 - [ ] A1.1 (L01 A) Movies REST skeleton: route → controller, in-memory, `requests.rest`
 - [ ] A1.2 (L01 B) MongoDB + Mongoose: connect in `initApp()`, `Movie` model, controller uses the model
 - [ ] A1.3 (L01 C) Generic `BaseController<T>`; Movies built on it
