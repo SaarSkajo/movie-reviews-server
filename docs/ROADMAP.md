@@ -5,7 +5,7 @@
 > - **Done:** Step 0 and the repo setup. The public repo is https://github.com/SaarSkajo/movie-reviews-server.
 >   Branches are deleted on merge. The `protect-main` ruleset requires a PR, 1 approval from a teammate, and a passing CI `check`
 >   on an up-to-date branch. The team split is below.
-> - **Half-done:** ShirMunis has been invited as a collaborator; the invitation is accepted when Shir joins. Noa will be invited later.
+> - **Half-done:** ShirMunis has joined as a collaborator. Noa will be invited later.
 >   No decisions are written down yet, and `docs/features/000-assignment-1-decisions.md` doesn't exist.
 > - **Next action:** A1.0. `git switch -c feature/000-assignment-1-decisions`, then write
 >   `docs/features/000-assignment-1-decisions.md` from `_TEMPLATE.md`. It covers the auth rules, ownership, rating scale,
@@ -19,17 +19,18 @@ your marker, and commit this file.
 
 ## Team (Assignment 1)
 
-| Track                 | Who                 | Steps                                                                                                                                       |
-| --------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| **A: Movies**         | Shir (`ShirMunis`)  | A1.1–A1.4 (skeleton, Mongo + `Movie` model, `BaseController`, Jest/supertest setup + test helpers), A1.8 search, A1.7 details               |
-| **B: Auth**           | Saar (`SaarSkajo`)  | A1.0 decisions file, A1.9–A1.10 (User, register/login, `authMiddleware`, refresh rotation, logout), protect write routes + ownership checks |
-| **C: Docs + Reviews** | Noa (invited later) | A1.5 Swagger setup, A1.6 Reviews CRUD (after the `Movie` and `User` models are merged), README, A1.12 submission                            |
+| Track                     | Who                 | Steps                                                                                                                                                    |
+| ------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A: Movies + test base** | Shir (`ShirMunis`)  | A1.1–A1.4 (skeleton, Mongo + `Movie` model, `BaseController`, Jest/supertest setup + test helpers), A1.8 search                                          |
+| **B: Decisions + Auth**   | Saar (`SaarSkajo`)  | A1.0 decisions file, A1.9–A1.10 (User, register/login, `authMiddleware`, refresh rotation, logout), protect write routes + ownership checks + auth tests |
+| **C: Swagger + Reviews**  | Noa (invited later) | A1.5 Swagger setup, A1.6 Reviews CRUD (after the `Movie` and `User` models are merged), A1.7 movie details (review count + average rating)               |
+| **Shared**                | everyone            | A1.11 hardening (each on their own layers). A1.12: README by Noa, video by Shir, submission file by Saar                                                 |
 
 **Phases:**
 
 1. A1.0 decisions, approved by everyone.
 2. Foundation: A does A1.1–A1.4 and C does A1.5, in parallel.
-3. Parallel tracks: A does search and details, B does auth, and C does Reviews.
+3. Parallel tracks: A does search, B does auth, and C does Reviews, then movie details.
 4. Together: A1.11 hardening (each person on their own layers), then A1.12 submission.
 
 **Rules:**
