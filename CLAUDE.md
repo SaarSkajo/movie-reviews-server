@@ -4,8 +4,9 @@ Course 600120 "Advanced Topics in AI Systems & Web Applications" (Dr. Eliav Mena
 A rolling project: a MERN backend in strict TypeScript that grows from REST + MongoDB into LLM
 features (structured output, tool calling, embeddings, semantic search, RAG, agents).
 
-**Step by step.** We follow the lectures in order. `docs/ROADMAP.md` lists the steps; work **only on the
-step marked `← CURRENT`**. Never implement, scaffold or install anything belonging to a later step,
+**Step by step.** We are a team of 3 (see "Team" in `docs/ROADMAP.md`). Each developer has their own track
+and their own `← CURRENT (<name>)` marker in `docs/ROADMAP.md`. Ask who you're working with if it's unclear, then work
+**only on that developer's step marked `← CURRENT (<name>)`**. Never implement, scaffold or install anything belonging to a later step,
 even if it seems helpful. The rules below describe the target architecture: apply each rule once its step is
 reached (e.g. Zod validation from Lecture 03, auth from Lecture 02 A). Until then, use the simplest correct
 approach from the current lecture. If a step is too big, propose splitting it.
@@ -182,6 +183,8 @@ sessions. The plan file is the memory and the record of the work.
   A commit message says _why_.
 - On a conflict: merge `main` into the feature branch and re-run `npm run check`.
 - Ask me before `git push` and before opening a PR. **Never merge PRs yourself.**
+- Every PR needs approval from **at least one other teammate** (the ruleset enforces this). The A1.0 decisions file
+  needs approval from **every collaborator in the repo at the time**. **Never approve a PR yourself**: reviews are done by people.
 
 ---
 
