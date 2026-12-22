@@ -29,7 +29,7 @@ npm run check
 # 7. After merge (the branch is deleted on GitHub automatically)
 git switch main
 git pull
-git branch -d feature/006-reviews-crud
+git branch -D feature/006-reviews-crud  # -d refuses after a squash merge (the commits differ from main)
 ```
 
 ## Rules
