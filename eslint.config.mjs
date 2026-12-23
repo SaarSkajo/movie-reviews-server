@@ -33,5 +33,10 @@ export default tseslint.config(
     files: ['src/tests/**/*.ts', 'src/**/*.test.ts'],
     rules: { '@typescript-eslint/no-unsafe-member-access': 'off' },
   },
+  {
+    // Mongoose types schema options as classes, so the normal `{ type: String }` style breaks this rule.
+    files: ['src/models/**/*.ts'],
+    rules: { '@typescript-eslint/no-unsafe-class-instance-assignment': 'off' },
+  },
   prettier,
 );
