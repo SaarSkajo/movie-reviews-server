@@ -174,7 +174,7 @@ If the creator or reviewer was deleted, `username` is `"Deleted user"`.
 - **New env vars:** `SEED_ADMIN_EMAIL`, `SEED_ADMIN_USERNAME`, `SEED_ADMIN_PASSWORD`. Step A1.9 adds them to `.env.example`
   along with `npm run seed:admin`, which does nothing if an admin already exists.
 
-All strings are trimmed.
+All strings are trimmed, except passwords, which are used exactly as typed.
 
 ### Movie (`IMovie`)
 
