@@ -1,4 +1,17 @@
+import { randomUUID } from 'node:crypto';
+import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
+import { mongo } from 'mongoose';
+import { authConfig } from '../config/authConfig';
+import { User, USERNAME_COLLATION } from '../models/userModel';
 import type { LoginInput, LoginResult, PublicUser, RegisterInput } from '../types/auth';
+import { PASSWORD_MAX_BYTES } from '../types/userValidation';
+import { toPublicUser } from './userService';
+
+const BCRYPT_COST = 10;
+// Hash of a random value nobody knows. Compared when the email is unknown, so that both cases take the same time.
+const DUMMY_HASH = '$2b$10$iIwyz6p3aklKsuRicvfY4.HmEAjHRxVrpKJQNajzdujdfaMYT00vC';
+const DUPLICATE_KEY_CODE = 11000;
 
 export class DuplicateUserError extends Error {
   constructor(readonly field: 'email' | 'username') {
@@ -15,9 +28,67 @@ export class InvalidCredentialsError extends Error {
   }
 }
 
-// Stubs: implemented in the service layer step.
-export const register = (_input: RegisterInput): Promise<PublicUser> =>
-  Promise.reject(new Error('Not implemented'));
+// Which unique field a failed save collided on, or null if the error is something else.
+const duplicateField = (error: unknown): 'email' | 'username' | null => {
+  if (!(error instanceof mongo.MongoServerError) || error.code !== DUPLICATE_KEY_CODE) return null;
+  const keyPattern: unknown = error.keyPattern;
+  if (typeof keyPattern !== 'object' || keyPattern === null) return null;
+  if ('email' in keyPattern) return 'email';
+  return 'username' in keyPattern ? 'username' : null;
+};
 
-export const login = (_input: LoginInput): Promise<LoginResult> =>
-  Promise.reject(new Error('Not implemented'));
+const signAccessToken = (_id: string): string =>
+  jwt.sign({ _id }, authConfig.accessTokenSecret, {
+    algorithm: 'HS256',
+    expiresIn: authConfig.accessTokenSeconds,
+  });
+
+// The random jti makes every refresh token different, even within the same second.
+const signRefreshToken = (_id: string): string =>
+  jwt.sign({ _id }, authConfig.refreshTokenSecret, {
+    algorithm: 'HS256',
+    expiresIn: authConfig.refreshTokenSeconds,
+    jwtid: randomUUID(),
+  });
+
+export const register = async (input: RegisterInput): Promise<PublicUser> => {
+  const { email, username, password } = input;
+  if (await User.exists({ email })) throw new DuplicateUserError('email');
+  if (await User.exists({ username }).collation(USERNAME_COLLATION)) {
+    throw new DuplicateUserError('username');
+  }
+
+  const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
+  try {
+    return toPublicUser(await User.create({ email, username, password: passwordHash }));
+  } catch (error) {
+    // Two simultaneous requests can both pass the checks above; the unique index stops the second one.
+    const field = duplicateField(error);
+    if (field) throw new DuplicateUserError(field);
+    throw error;
+  }
+};
+
+export const login = async (input: LoginInput): Promise<LoginResult> => {
+  const { email, password } = input;
+  const user = await User.findOne({ email, deletedAt: { $exists: false } })
+    .select('+password')
+    .lean();
+
+  const matches = await bcrypt.compare(password, user?.password ?? DUMMY_HASH);
+  // bcrypt ignores everything after 72 bytes, so a longer password could match by accident.
+  const tooLong = Buffer.byteLength(password) > PASSWORD_MAX_BYTES;
+  if (!user || !matches || tooLong) throw new InvalidCredentialsError();
+
+  const publicUser = toPublicUser(user);
+  const accessToken = signAccessToken(publicUser._id);
+  const refreshToken = signRefreshToken(publicUser._id);
+
+  const saved = await User.updateOne(
+    { _id: user._id, deletedAt: { $exists: false } },
+    { $push: { refreshTokens: refreshToken } },
+  );
+  if (saved.matchedCount === 0) throw new InvalidCredentialsError(); // deleted during the login
+
+  return { accessToken, refreshToken, user: publicUser };
+};

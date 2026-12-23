@@ -9,7 +9,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
 const RESERVED_EMAIL_DOMAIN = '@deleted.invalid'; // used for soft-deleted users
 const USERNAME_PATTERN = /^[A-Za-z0-9_-]{3,30}$/;
 const PASSWORD_MIN_CHARACTERS = 8;
-const PASSWORD_MAX_BYTES = 72; // bcrypt ignores everything after this
+export const PASSWORD_MAX_BYTES = 72; // bcrypt ignores everything after this
 
 // Anything that isn't a string becomes '', so objects like { $ne: null } never reach a query.
 const readString = (body: unknown, field: string): string => {

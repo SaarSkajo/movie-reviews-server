@@ -1,0 +1,168 @@
+import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
+import { mongo } from 'mongoose';
+import { User } from '../models/userModel';
+import * as authService from '../services/authService';
+
+// The database and bcrypt are mocked. jsonwebtoken is real, so the tests check real tokens.
+jest.mock('bcrypt', () => ({ hash: jest.fn(), compare: jest.fn() }));
+jest.mock('../models/userModel', () => ({
+  USERNAME_COLLATION: { locale: 'en', strength: 2 },
+  User: { exists: jest.fn(), create: jest.fn(), findOne: jest.fn(), updateOne: jest.fn() },
+}));
+
+const hash = bcrypt.hash as unknown as jest.Mock;
+const compare = bcrypt.compare as unknown as jest.Mock;
+const userMock = User as unknown as Record<
+  'exists' | 'create' | 'findOne' | 'updateOne',
+  jest.Mock
+>;
+
+const ID = '6766f0a1c2d3e4f5a6b7c8d9';
+const publicUser = { _id: ID, email: 'dana@example.com', username: 'dana', role: 'user' };
+const storedUser = {
+  ...publicUser,
+  _id: new mongo.ObjectId(ID),
+  password: 'stored-hash',
+  refreshTokens: ['old-token'],
+};
+const registerInput = { email: 'dana@example.com', username: 'dana', password: ' s3cret-pass ' };
+const loginInput = { email: 'dana@example.com', password: ' s3cret-pass ' };
+
+const collation = jest.fn();
+const givenTaken = (taken: { email?: boolean; username?: boolean }): void => {
+  userMock.exists.mockImplementation((filter: object) => {
+    const found = 'email' in filter ? taken.email : taken.username;
+    const result = Promise.resolve(found === true ? { _id: ID } : null);
+    return Object.assign(result, { collation: collation.mockReturnValue(result) });
+  });
+};
+const givenStoredUser = (user: object | null): void => {
+  userMock.findOne.mockReturnValue({
+    select: () => ({ lean: () => Promise.resolve(user) }),
+  });
+};
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  givenTaken({});
+  givenStoredUser(storedUser);
+  hash.mockResolvedValue('new-hash');
+  compare.mockResolvedValue(true);
+  userMock.create.mockResolvedValue(storedUser);
+  userMock.updateOne.mockResolvedValue({ matchedCount: 1 });
+});
+
+describe('register', () => {
+  it('saves the hash of the password exactly as typed, and returns only public fields', async () => {
+    await expect(authService.register(registerInput)).resolves.toEqual(publicUser);
+    expect(hash).toHaveBeenCalledWith(' s3cret-pass ', 10);
+    expect(userMock.create).toHaveBeenCalledWith({
+      email: 'dana@example.com',
+      username: 'dana',
+      password: 'new-hash',
+    });
+  });
+
+  it.each(['email', 'username'] as const)('rejects a taken %s before hashing', async (field) => {
+    givenTaken({ [field]: true });
+    await expect(authService.register(registerInput)).rejects.toMatchObject({
+      name: 'DuplicateUserError',
+      field,
+    });
+    expect(hash).not.toHaveBeenCalled();
+    expect(userMock.create).not.toHaveBeenCalled();
+  });
+
+  it('looks the username up ignoring letter case', async () => {
+    await authService.register(registerInput);
+    expect(collation).toHaveBeenCalledWith({ locale: 'en', strength: 2 });
+  });
+
+  it.each(['email', 'username'] as const)(
+    'reports a duplicate %s when two requests race',
+    async (field) => {
+      userMock.create.mockRejectedValue(
+        new mongo.MongoServerError({ message: 'E11000', code: 11000, keyPattern: { [field]: 1 } }),
+      );
+      await expect(authService.register(registerInput)).rejects.toMatchObject({
+        name: 'DuplicateUserError',
+        field,
+      });
+    },
+  );
+
+  it('passes on any other database error', async () => {
+    const error = new Error('connection lost');
+    userMock.create.mockRejectedValue(error);
+    await expect(authService.register(registerInput)).rejects.toBe(error);
+  });
+});
+
+describe('login', () => {
+  it('returns the public user and two tokens signed with different secrets', async () => {
+    const result = await authService.login(loginInput);
+    expect(result.user).toEqual(publicUser);
+    expect(compare).toHaveBeenCalledWith(' s3cret-pass ', 'stored-hash');
+
+    const access = jwt.verify(result.accessToken, process.env.ACCESS_TOKEN_SECRET ?? '');
+    const refresh = jwt.verify(result.refreshToken, process.env.REFRESH_TOKEN_SECRET ?? '');
+    const time = expect.any(Number) as number;
+    expect(access).toEqual({ _id: ID, iat: time, exp: time });
+    expect(refresh).toEqual({ _id: ID, jti: expect.any(String) as string, iat: time, exp: time });
+  });
+
+  it('adds the refresh token to the stored list', async () => {
+    const { refreshToken } = await authService.login(loginInput);
+    expect(userMock.updateOne).toHaveBeenCalledWith(
+      { _id: storedUser._id, deletedAt: { $exists: false } },
+      { $push: { refreshTokens: refreshToken } },
+    );
+  });
+
+  it('gives a different refresh token every time', async () => {
+    const first = await authService.login(loginInput);
+    const second = await authService.login(loginInput);
+    expect(first.refreshToken).not.toBe(second.refreshToken);
+  });
+
+  it('only looks for users that are not deleted', async () => {
+    await authService.login(loginInput);
+    expect(userMock.findOne).toHaveBeenCalledWith({
+      email: 'dana@example.com',
+      deletedAt: { $exists: false },
+    });
+  });
+
+  it('rejects a wrong password', async () => {
+    compare.mockResolvedValue(false);
+    await expect(authService.login(loginInput)).rejects.toThrow(
+      authService.InvalidCredentialsError,
+    );
+    expect(userMock.updateOne).not.toHaveBeenCalled();
+  });
+
+  it('still compares a password when the email is unknown, then rejects', async () => {
+    givenStoredUser(null);
+    await expect(authService.login(loginInput)).rejects.toThrow(
+      authService.InvalidCredentialsError,
+    );
+    expect(compare).toHaveBeenCalledWith(
+      ' s3cret-pass ',
+      expect.stringMatching(/^\$2b\$10\$.{53}$/),
+    );
+  });
+
+  it('rejects a password over 72 bytes even if bcrypt says it matches', async () => {
+    await expect(authService.login({ ...loginInput, password: 'a'.repeat(73) })).rejects.toThrow(
+      authService.InvalidCredentialsError,
+    );
+  });
+
+  it('rejects when the user was deleted during the login', async () => {
+    userMock.updateOne.mockResolvedValue({ matchedCount: 0 });
+    await expect(authService.login(loginInput)).rejects.toThrow(
+      authService.InvalidCredentialsError,
+    );
+  });
+});

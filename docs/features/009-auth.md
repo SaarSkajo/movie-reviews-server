@@ -149,7 +149,7 @@ A `role` in the register body is ignored: the new user is always `user`.
 
 - [ ] Controller (mock: `authService`): error → status mapping; unexpected error → generic 500
 - [ ] Middleware (mocks: `authService`, `userService`): header parsing, 401 vs 403, sets `req.user`, calls `next` once
-- [ ] `authService` (mocks: `User`, `bcrypt`, `jsonwebtoken`): hashes before saving, 11000 → duplicate error, compare on
+- [ ] `authService` (mocks: `User`, `bcrypt`; `jsonwebtoken` is real, so real tokens are checked): hashes before saving, 11000 → duplicate error, compare on
       unknown email, payload guard, `ensureAdmin` (creates / does nothing / refuses to promote)
 - [ ] Validation helpers and `authConfig`: limits, multi-byte passwords, bad durations, equal secrets
 - [ ] `User` model (test DB): both unique indexes, hidden fields, validators skipped once `deletedAt` is set
@@ -194,7 +194,7 @@ Not applicable: no AI in this feature.
 **First PR**
 
 - [x] E2E RED (register, login)
-- [ ] Layers GREEN: controller ☑ service ☐ model ☐ (model needs #8)
+- [ ] Layers GREEN: controller ☑ service ☑ model ☐ (model needs #8)
 - [ ] `requests.rest`, Swagger (if A1.5 is merged)
 - [ ] E2E GREEN, `npm run check` passes
 - [ ] Review checklist passed (`/review-changes`)
