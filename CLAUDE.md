@@ -155,7 +155,7 @@ sessions. The plan file is the memory and the record of the work.
 6. **Evaluate (AI features).** Add or extend the dataset in `src/evaluation/datasets/`, implement the
    metrics, run `npm run eval`, and record the scores in the plan file.
 7. **Green + clean.** E2E tests GREEN, `npm run check` passes, and the plan file's checklist is updated.
-8. **Review before commit.** Run the review checklist below. Report findings only. Fix after I agree.
+8. **Review before commit.** Run `/review-changes` (it holds the review checklist). Report findings only. Fix after I agree.
 9. **Commit → push → PR.** Make small conventional commits. Open a PR to `main` using the template. I merge,
    then the branch is deleted.
 
@@ -194,21 +194,6 @@ sessions. The plan file is the memory and the record of the work.
 - Ask me before `git push` and before opening a PR. **Never merge PRs yourself.**
 - Every PR needs approval from **at least one other teammate** (the ruleset enforces this). The A1.0 decisions file
   needs approval from **every collaborator in the repo at the time**. **Never approve a PR yourself**: reviews are done by people.
-
----
-
-## Pre-commit review checklist (run before every commit; findings only)
-
-> Review the implementation before committing. Do not change anything yet. Return findings only.
-
-- [ ] **Architecture:** the layers are respected, there's no logic in routes/controllers, and the provider is behind an interface.
-- [ ] **Error handling:** every async path is handled, status codes are correct, nothing internal leaks to the client, and LLM failures/timeouts/invalid output are handled.
-- [ ] **Tests:** they were written first, they cover the happy path and the edge cases, the LLM/DB are mocked in unit tests, and `npm run check` is green.
-- [ ] **Unnecessary coupling:** there are no provider SDK imports outside `llm/`/`embedding/`, no `express` in services, and no circular imports.
-- [ ] **Environment variables:** nothing is hard-coded, new vars are in `.env.example` + config validation, and no secrets are committed or logged.
-- [ ] **Missing documentation:** the plan file is updated, Swagger and README are current, and comments explain _why_.
-- [ ] **Security:** all input is validated, prompt-injection surfaces are delimited, there's no NoSQL injection (no raw user objects in queries), protected routes use `authMiddleware`, the owner comes from `req.user`, no password hash or token secret leaks, and refresh tokens rotate.
-- [ ] **Evaluation:** for AI changes, the dataset and scores are updated and the before/after numbers are recorded.
 
 ---
 
