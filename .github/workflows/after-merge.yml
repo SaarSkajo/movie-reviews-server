@@ -5,17 +5,17 @@ name: After merge
 on:
   pull_request:
     types: [closed]
+    branches: [main]
 
 permissions:
   pull-requests: write
-  issues: write
 
 jobs:
   next-steps:
     if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/github-script@v7
+      - uses: actions/github-script@v9
         with:
           script: |
             const pr = context.payload.pull_request;
@@ -33,7 +33,7 @@ jobs:
               '4. **While working:** open a **draft PR** early. If you are blocked, comment `Blocked by #N` on your issue.',
               '5. **Finishing:** `/open-pr` (ticks the roadmap, moves your marker), a teammate approves, then **Squash and merge**.',
               '',
-              '**Everyone else:** `main` changed. Run `git pull` (or `git merge origin/main` on your branch) and `/sync` before your next session.',
+              '**Everyone else:** `main` changed. Run `git pull` (or `git fetch origin && git merge origin/main` on your branch) and `/sync` before your next session.',
             ].join('\n');
             await github.rest.issues.createComment({
               owner: context.repo.owner,

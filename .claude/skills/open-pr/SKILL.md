@@ -13,8 +13,14 @@ Ship the current feature branch via GitHub Flow.
    proposed commits before running them.
 4. If `main` has moved: `git fetch origin && git merge origin/main`, resolve conflicts, re-run `npm run check`.
 5. Ask before pushing: `git push -u origin HEAD`.
-6. Open the PR with `gh pr create --base main --fill-first`, then fill in the body from
-   `.github/pull_request_template.md` using the plan file (link it) and the evaluation scores.
+6. Check whether the branch already has an open PR: `gh pr list --head <branch> --state open`.
+   - **No PR:** create it with `gh pr create --base main --fill-first`.
+   - **PR exists (usually my draft):** don't create another one. Update it with `gh pr edit`, and if it's a draft, mark it
+     ready with `gh pr ready`.
+
+   Either way, fill in the title and the body from `.github/pull_request_template.md`, using the plan file (link it) and
+   the evaluation scores. Keep anything I already wrote in the body.
+
 7. Show the PR URL and `gh pr checks`. **Do not merge.** I merge on GitHub (the branch auto-deletes). Then confirm that
    `gh pr view <number> --json state` shows `MERGED`, and only then run:
    `git switch main && git pull && git branch -D <branch>` (`-d` refuses after a squash merge).
