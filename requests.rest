@@ -2,3 +2,31 @@
 GET http://localhost:3000/health
 
 ###
+
+### List all movies
+GET http://localhost:3000/movies
+
+### Create a movie (copy the _id from the response into the requests below)
+POST http://localhost:3000/movies
+Content-Type: application/json
+
+{
+  "title": "The Shawshank Redemption",
+  "releaseYear": 1994,
+  "genres": ["Drama"],
+  "director": "Frank Darabont",
+  "actors": ["Tim Robbins", "Morgan Freeman"],
+  "description": "A banker is sentenced to life in Shawshank prison."
+}
+
+### Get one movie
+GET http://localhost:3000/movies/PASTE_ID_HERE
+
+### Update only the title
+PUT http://localhost:3000/movies/PASTE_ID_HERE
+Content-Type: application/json
+
+{ "title": "New title" }
+
+### Delete a movie
+DELETE http://localhost:3000/movies/PASTE_ID_HERE

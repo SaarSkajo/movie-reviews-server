@@ -56,8 +56,8 @@ TDD-first · clean layers, error handling, validation · Git/GitHub.
 Decisions for the open points are recorded in `docs/features/000-assignment-1-decisions.md` (step A1.0).
 
 - [x] A1.0 Design decisions: auth rules, ownership, rating scale, search fields, delete behaviour, one review per user?
-- [ ] A1.1 (L01 A) Movies REST skeleton: route → controller, in-memory, `requests.rest` ← CURRENT (Shir)
-- [ ] A1.2 (L01 B) MongoDB + Mongoose: connect in `initApp()`, `Movie` model, controller uses the model
+- [x] A1.1 (L01 A) Movies REST skeleton: route → controller, in-memory, `requests.rest`
+- [ ] A1.2 (L01 B) MongoDB + Mongoose: connect in `initApp()`, `Movie` model, controller uses the model ← CURRENT (Shir)
 - [ ] A1.3 (L01 C) Generic `BaseController<T>`; Movies built on it
 - [ ] A1.4 (L02 B) Jest + supertest test setup (test DB, `beforeAll`/`afterAll`); Movies API tests, TDD from here on
 - [ ] A1.5 Swagger/OpenAPI setup (`/api-docs`) + document the Movies routes. From here on, every step documents its own routes ← CURRENT (Noa)
