@@ -193,8 +193,8 @@ Not applicable: no AI in this feature.
 
 **First PR**
 
-- [ ] E2E RED (register, login)
-- [ ] Layers GREEN: controller ☐ service ☐ model ☐ (model needs #8)
+- [x] E2E RED (register, login)
+- [ ] Layers GREEN: controller ☑ service ☐ model ☐ (model needs #8)
 - [ ] `requests.rest`, Swagger (if A1.5 is merged)
 - [ ] E2E GREEN, `npm run check` passes
 - [ ] Review checklist passed (`/review-changes`)
