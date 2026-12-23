@@ -1,3 +1,9 @@
+## Routine
+
+- [ ] Started from an up-to-date main (/sync)
+- [ ] Step ticked in docs/ROADMAP.md and my marker moved
+- [ ] Issue linked below (Closes #N)
+
 ## What & why
 
 <!-- One or two sentences. Link the plan: docs/features/NNN-name.md -->

@@ -1,21 +1,12 @@
 # Roadmap: the course, step by step
 
-> **Where we stopped (2026-12-20)**
->
-> - **Done:** Step 0 and the repo setup. The public repo is https://github.com/SaarSkajo/movie-reviews-server.
->   Branches are deleted on merge. The `protect-main` ruleset requires a PR, 1 approval from a teammate, and a passing CI `check`
->   on an up-to-date branch. The team split is below.
-> - **Half-done:** ShirMunis has joined as a collaborator. Noa will be invited later.
->   No decisions are written down yet, and `docs/features/000-assignment-1-decisions.md` doesn't exist.
-> - **Next action:** A1.0. `git switch -c feature/000-assignment-1-decisions`, then write
->   `docs/features/000-assignment-1-decisions.md` from `_TEMPLATE.md`. It covers the auth rules, ownership, rating scale,
->   search fields, delete behaviour, whether a user gets one review per movie, and the movie-details response. Then stop for
->   approval by all current collaborators.
+> Live status is on GitHub (Issues = owners and done steps, open/draft PRs = work in progress). Run `/sync` at the start of
+> every session.
 
 We build the project step by step. For Assignment 1 the team works on **parallel tracks** (see "Team" below),
 so the order isn't strictly by lecture. Each developer has their own `← CURRENT (<name>)` marker, and Claude Code works
-**only on the step marked for the developer it's working with**. When a step is done and merged, tick it, move
-your marker, and commit this file.
+**only on the step marked for the developer it's working with**. The PR that finishes a step also ticks it here
+and moves its author's marker.
 
 ## Team (Assignment 1)
 
@@ -64,7 +55,7 @@ TDD-first · clean layers, error handling, validation · Git/GitHub.
 
 Decisions for the open points are recorded in `docs/features/000-assignment-1-decisions.md` (step A1.0).
 
-- [ ] A1.0 Design decisions: auth rules, ownership, rating scale, search fields, delete behaviour, one review per user? ← CURRENT (Saar)
+- [x] A1.0 Design decisions: auth rules, ownership, rating scale, search fields, delete behaviour, one review per user?
 - [ ] A1.1 (L01 A) Movies REST skeleton: route → controller, in-memory, `requests.rest`
 - [ ] A1.2 (L01 B) MongoDB + Mongoose: connect in `initApp()`, `Movie` model, controller uses the model
 - [ ] A1.3 (L01 C) Generic `BaseController<T>`; Movies built on it
@@ -73,7 +64,7 @@ Decisions for the open points are recorded in `docs/features/000-assignment-1-de
 - [ ] A1.6 Reviews: model (movie ref, user ref, rating, text), CRUD, list the reviews of a movie
 - [ ] A1.7 Movie details: review count + average rating (aggregation in a service, with unit tests)
 - [ ] A1.8 Movie search (e.g. title/genre/director/actor/year via query params) + validation
-- [ ] A1.9 (L02 A) Auth: `User` model, register/login (bcrypt + JWT), `authMiddleware`
+- [ ] A1.9 (L02 A) Auth: `User` model, register/login (bcrypt + JWT), `authMiddleware` ← CURRENT (Saar)
 - [ ] A1.10 (L02 A) Refresh-token rotation + logout; protect write routes; ownership checks; update all tests
 - [ ] A1.11 Hardening: central error handler, validation everywhere, coverage report, README
 - [ ] A1.12 Submission: public repo, both partners' commits/PRs, video (tests + Swagger), submission file

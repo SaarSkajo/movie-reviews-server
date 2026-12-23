@@ -1,10 +1,20 @@
 # How we work: Git & GitHub
 
+## Our routine
+
+1. **Start work:** `claude`, then `/sync`.
+2. **While working:** keep a draft PR open so the others see what you're doing.
+3. **If you're blocked:** comment "Blocked by #N" on your issue.
+4. **Finishing a step:** `/open-pr` (ticks the roadmap and moves your marker), a teammate approves, then **Squash and merge**,
+   then `git switch main && git pull && git branch -D <branch>`.
+
 We use **GitHub Flow**: `main` is always working, every change goes through its own branch and a reviewed Pull Request.
 
 ## The loop (every roadmap step)
 
 ```bash
+# 0. Start every session with /sync (in Claude Code)
+
 # 1. Start from an up-to-date main
 git switch main
 git pull

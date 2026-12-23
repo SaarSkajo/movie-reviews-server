@@ -1,0 +1,43 @@
+name: After merge
+
+# Posts the team routine on every merged PR, so the author (and everyone watching the repo)
+# sees the next steps at the moment a step is finished.
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  pull-requests: write
+  issues: write
+
+jobs:
+  next-steps:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const body = [
+              `### ✅ Merged. Next steps for @${pr.user.login}`,
+              '',
+              '1. **Sync your computer:**',
+              '   ```bash',
+              '   git switch main',
+              '   git pull',
+              `   git branch -D ${pr.head.ref}`,
+              '   ```',
+              '2. **Check** that your step is ticked in `docs/ROADMAP.md` and your `← CURRENT` marker moved (part of this PR).',
+              '3. **Start the next step:** `claude` → `/sync` → `/plan-feature …` on a new branch.',
+              '4. **While working:** open a **draft PR** early. If you are blocked, comment `Blocked by #N` on your issue.',
+              '5. **Finishing:** `/open-pr` (ticks the roadmap, moves your marker), a teammate approves, then **Squash and merge**.',
+              '',
+              '**Everyone else:** `main` changed. Run `git pull` (or `git merge origin/main` on your branch) and `/sync` before your next session.',
+            ].join('\n');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: pr.number,
+              body,
+            });
