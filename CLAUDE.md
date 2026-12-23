@@ -11,6 +11,9 @@ even if it seems helpful. The rules below describe the target architecture: appl
 reached (e.g. Zod validation from Lecture 03, auth from Lecture 02 A). Until then, use the simplest correct
 approach from the current lecture. If a step is too big, propose splitting it.
 
+**Start of every session:** run `/sync` before anything else. A PR that finishes a step also ticks it in `docs/ROADMAP.md`
+and moves its author's marker. Record dependencies on the issues (e.g. a comment "Blocked by #8"), not in files.
+
 **Your role vs. mine.** I (the developer) understand the problem, design the system, set the
 requirements, and review and verify your code. You implement _inside the design_ I approved. When
 something is unclear or the design seems wrong, stop and ask. Don't guess.
