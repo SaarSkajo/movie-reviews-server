@@ -1,17 +1,17 @@
 import { validateLogin, validateRegister } from '../types/userValidation';
 
-const valid = { email: 'dana@example.com', username: 'dana', password: 's3cret-pass' };
+const valid = { email: 'dana@example.com', username: 'dana', password: 'S3cret-pass' };
 
 describe('validateRegister', () => {
   it('trims the email and username, lowercases the email, and leaves the password as typed', () => {
     const result = validateRegister({
       email: ' Dana@Example.com ',
       username: ' Dana ',
-      password: '  s3cret pass  ',
+      password: '  S3cret pass!  ',
     });
     expect(result).toEqual({
       ok: true,
-      value: { email: 'dana@example.com', username: 'Dana', password: '  s3cret pass  ' },
+      value: { email: 'dana@example.com', username: 'Dana', password: '  S3cret pass!  ' },
     });
   });
 
@@ -26,9 +26,9 @@ describe('validateRegister', () => {
     ['username of 3 characters', { username: 'abc' }],
     ['username of 30 characters', { username: 'a'.repeat(30) }],
     ['username with every allowed symbol', { username: 'Da_na-1' }],
-    ['password of 8 characters', { password: '12345678' }],
-    ['password of exactly 72 bytes', { password: 'a'.repeat(72) }],
-    ['multi-byte password of exactly 72 bytes', { password: 'א'.repeat(36) }],
+    ['password of 8 characters', { password: 'Abc-1234' }],
+    ['password of exactly 72 bytes', { password: `S3cret-${'a'.repeat(65)}` }],
+    ['multi-byte password of exactly 72 bytes', { password: `Abc-12${'א'.repeat(33)}` }],
     ['email with a subdomain', { email: 'dana@mail.example.co.il' }],
   ])('accepts a %s', (_name, change) => {
     expect(validateRegister({ ...valid, ...change }).ok).toBe(true);
@@ -38,9 +38,6 @@ describe('validateRegister', () => {
     ['username of 2 characters', { username: 'ab' }, 'username'],
     ['username of 31 characters', { username: 'a'.repeat(31) }, 'username'],
     ['username with a dot', { username: 'da.na' }, 'username'],
-    ['password of 7 characters', { password: '1234567' }, 'password'],
-    ['password of 73 bytes', { password: 'a'.repeat(73) }, 'password'],
-    ['multi-byte password of 74 bytes', { password: 'א'.repeat(37) }, 'password'],
     ['email without a domain dot', { email: 'dana@example' }, 'email'],
     ['email with two @', { email: 'da@na@example.com' }, 'email'],
     ['blank email', { email: '   ' }, 'email'],
@@ -51,6 +48,33 @@ describe('validateRegister', () => {
     expect(validateRegister({ ...valid, ...change })).toEqual({
       ok: false,
       details: { [field]: expect.any(String) as string },
+    });
+  });
+
+  it.each([
+    ['7 characters', 'Abc-123'],
+    ['no capital letter', 's3cret-pass'],
+    ['no digit', 'Secret-pass'],
+    ['no symbol', 'S3cretpass'],
+    ['a space as its only symbol', 'S3cret pass'],
+    ['a non-English letter as its only symbol', 'S3cretpassé'],
+  ])('rejects a password with %s, stating the whole rule', (_name, password) => {
+    expect(validateRegister({ ...valid, password })).toEqual({
+      ok: false,
+      details: {
+        password: 'Must be at least 8 characters, with a capital letter, a number and a symbol',
+      },
+    });
+  });
+
+  it.each([
+    ['73 bytes', `S3cret-${'a'.repeat(66)}`],
+    ['74 bytes of multi-byte letters', `Abc-12${'א'.repeat(34)}`],
+    ['73 bytes that also break the other rules', 'a'.repeat(73)],
+  ])('rejects a password of %s with its own message', (_name, password) => {
+    expect(validateRegister({ ...valid, password })).toEqual({
+      ok: false,
+      details: { password: 'Must be at most 72 bytes' },
     });
   });
 

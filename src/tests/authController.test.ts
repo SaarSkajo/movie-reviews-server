@@ -25,8 +25,8 @@ const user: PublicUser = {
   username: 'dana',
   role: 'user',
 };
-const registerBody = { email: 'dana@example.com', username: 'dana', password: 's3cret-pass' };
-const loginBody = { email: 'dana@example.com', password: 's3cret-pass' };
+const registerBody = { email: 'dana@example.com', username: 'dana', password: 'S3cret-pass' };
+const loginBody = { email: 'dana@example.com', password: 'S3cret-pass' };
 
 let consoleError: jest.SpyInstance;
 
@@ -44,10 +44,15 @@ describe('register', () => {
     registerMock.mockResolvedValue(user);
     const res = await request(app)
       .post('/auth/register')
-      .send({ ...registerBody, email: ' Dana@Example.com ', password: ' s3cret  ', role: 'admin' });
+      .send({
+        ...registerBody,
+        email: ' Dana@Example.com ',
+        password: ' S3cret!  ',
+        role: 'admin',
+      });
     expect(res.status).toBe(201);
     expect(res.body).toEqual(user);
-    expect(registerMock).toHaveBeenCalledWith({ ...registerBody, password: ' s3cret  ' });
+    expect(registerMock).toHaveBeenCalledWith({ ...registerBody, password: ' S3cret!  ' });
   });
 
   it('returns 400 with details and does not call the service', async () => {

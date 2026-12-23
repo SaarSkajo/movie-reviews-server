@@ -41,7 +41,7 @@ A visitor can register and log in, and the server can tell who is calling.
 | POST   | `/auth/login`    | —    | `{ email, password }`           | 200 `{ accessToken, refreshToken, user }` | 400 / 401 / 500 |
 | GET    | `/auth/me`       | JWT  | —                               | 200 user                                  | 401 / 403 / 500 |
 
-`POST /auth/register` with `{ "email": "Dana@Example.com", "username": "dana", "password": "s3cret-pass" }` → 201.
+`POST /auth/register` with `{ "email": "Dana@Example.com", "username": "dana", "password": "S3cret-pass" }` → 201.
 `/auth/me` returns the same shape:
 
 ```json
@@ -53,7 +53,7 @@ A visitor can register and log in, and the server can tell who is calling.
 }
 ```
 
-`POST /auth/login` with `{ "email": "dana@example.com", "password": "s3cret-pass" }` → 200:
+`POST /auth/login` with `{ "email": "dana@example.com", "password": "S3cret-pass" }` → 200:
 
 ```json
 {
@@ -129,7 +129,7 @@ A `role` in the register body is ignored: the new user is always `user`.
 | bcrypt cost 10                                                 | The usual default, and fast enough for tests                                            |
 | Login with an unknown email still runs one bcrypt compare      | Response time doesn't reveal which emails exist                                         |
 | Login with a password over 72 bytes → 401                      | bcrypt ignores the rest, so "correct password + extra text" would otherwise be accepted |
-| Login doesn't check password length rules                      | A short wrong password is simply wrong: 401                                             |
+| Login doesn't check the password rules                         | A password that breaks the rules is simply wrong: 401                                   |
 | Every field must be a string                                   | Blocks query injection such as `{ "email": { "$ne": null } }`                           |
 
 ## 5. Test plan (Jest, written first)
@@ -137,7 +137,7 @@ A `role` in the register body is ignored: the new user is always `user`.
 **E2E: `src/tests/auth.e2e.test.ts`** (real test DB; `await User.init()` in `beforeAll` so the unique indexes exist)
 
 - [ ] Register: 201 and the exact body; email lowercased; password stored as a hash; `role: "admin"` in the body ignored
-- [ ] Register 400: each field missing, not a string or invalid; `@deleted.invalid`; password of 7 characters / over 72 bytes; no body
+- [ ] Register 400: each field missing, not a string or invalid; `@deleted.invalid`; password of 7 characters, over 72 bytes, or missing a capital letter, digit or symbol; no body
 - [ ] Register 409: duplicate email and username, including different letter case
 - [ ] Login: 200 with both tokens and the user; refresh token saved in the DB; two quick logins give different refresh tokens
 - [ ] Login 400 for a missing or object value; the same 401 body for a wrong email and a wrong password

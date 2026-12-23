@@ -7,7 +7,7 @@ import { initApp } from '../server';
 // API contract: docs/features/009-auth.md, section 2.
 // The "with a database" group needs MongoDB, and initApp() connecting to it (#8).
 
-const PASSWORD = 's3cret-pass';
+const PASSWORD = 'S3cret-pass';
 
 let app: Express;
 let userCount = 0;
@@ -54,8 +54,9 @@ describe('invalid input', () => {
       ['missing username', { username: undefined }, 'username'],
       ['username with a space', { username: 'da na' }, 'username'],
       ['missing password', { password: undefined }, 'password'],
-      ['password of 7 characters', { password: '1234567' }, 'password'],
-      ['password over 72 bytes', { password: 'a'.repeat(73) }, 'password'],
+      ['password of 7 characters', { password: 'Abc-123' }, 'password'],
+      ['password without a symbol', { password: 'S3cretpass' }, 'password'],
+      ['password over 72 bytes', { password: `S3cret-${'a'.repeat(66)}` }, 'password'],
       ['object instead of a string', { email: { $ne: null } }, 'email'],
     ])('returns 400 for %s', async (_name, change, field) => {
       const res = await register({ ...newUser(), ...change });

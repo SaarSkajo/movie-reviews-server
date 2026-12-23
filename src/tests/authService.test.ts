@@ -26,8 +26,8 @@ const storedUser = {
   password: 'stored-hash',
   refreshTokens: ['old-token'],
 };
-const registerInput = { email: 'dana@example.com', username: 'dana', password: ' s3cret-pass ' };
-const loginInput = { email: 'dana@example.com', password: ' s3cret-pass ' };
+const registerInput = { email: 'dana@example.com', username: 'dana', password: ' S3cret-pass ' };
+const loginInput = { email: 'dana@example.com', password: ' S3cret-pass ' };
 
 const collation = jest.fn();
 const givenTaken = (taken: { email?: boolean; username?: boolean }): void => {
@@ -56,7 +56,7 @@ beforeEach(() => {
 describe('register', () => {
   it('saves the hash of the password exactly as typed, and returns only public fields', async () => {
     await expect(authService.register(registerInput)).resolves.toEqual(publicUser);
-    expect(hash).toHaveBeenCalledWith(' s3cret-pass ', 10);
+    expect(hash).toHaveBeenCalledWith(' S3cret-pass ', 10);
     expect(userMock.create).toHaveBeenCalledWith({
       email: 'dana@example.com',
       username: 'dana',
@@ -103,7 +103,7 @@ describe('login', () => {
   it('returns the public user and two tokens signed with different secrets', async () => {
     const result = await authService.login(loginInput);
     expect(result.user).toEqual(publicUser);
-    expect(compare).toHaveBeenCalledWith(' s3cret-pass ', 'stored-hash');
+    expect(compare).toHaveBeenCalledWith(' S3cret-pass ', 'stored-hash');
 
     const access = jwt.verify(result.accessToken, process.env.ACCESS_TOKEN_SECRET ?? '');
     const refresh = jwt.verify(result.refreshToken, process.env.REFRESH_TOKEN_SECRET ?? '');
@@ -148,7 +148,7 @@ describe('login', () => {
       authService.InvalidCredentialsError,
     );
     expect(compare).toHaveBeenCalledWith(
-      ' s3cret-pass ',
+      ' S3cret-pass ',
       expect.stringMatching(/^\$2b\$10\$.{53}$/),
     );
   });

@@ -22,6 +22,12 @@ const readString = (body: unknown, field: string): string => {
   return typeof value === 'string' ? value : '';
 };
 
+const isStrongPassword = (password: string): boolean =>
+  password.length >= PASSWORD_MIN_CHARACTERS &&
+  /[A-Z]/.test(password) &&
+  /[0-9]/.test(password) &&
+  /[^\p{L}\p{Nd}\s]/u.test(password); // a symbol: not a letter (in any language), digit or whitespace
+
 const readEmail = (body: unknown): string => readString(body, 'email').trim().toLowerCase();
 
 const toResult = <T>(value: T, details: FieldErrors): ValidationResult<T> =>
@@ -39,10 +45,10 @@ export const validateRegister = (body: unknown): ValidationResult<RegisterInput>
   if (!isValidUsername(username)) {
     details.username = 'Must be 3-30 characters: letters, digits, _ and -';
   }
-  if (password.length < PASSWORD_MIN_CHARACTERS) {
-    details.password = `Must be at least ${String(PASSWORD_MIN_CHARACTERS)} characters`;
-  } else if (Buffer.byteLength(password) > PASSWORD_MAX_BYTES) {
+  if (Buffer.byteLength(password) > PASSWORD_MAX_BYTES) {
     details.password = `Must be at most ${String(PASSWORD_MAX_BYTES)} bytes`;
+  } else if (!isStrongPassword(password)) {
+    details.password = `Must be at least ${String(PASSWORD_MIN_CHARACTERS)} characters, with a capital letter, a number and a symbol`;
   }
 
   return toResult({ email, username, password }, details);
