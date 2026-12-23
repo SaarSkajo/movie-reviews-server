@@ -179,10 +179,14 @@ sessions. The plan file is the memory and the record of the work.
 
 ## Git: GitHub Flow
 
+- Full workflow: `CONTRIBUTING.md`.
 - `main` is always deployable and protected. **Never commit or push to `main` directly. Never force-push.**
 - Branch per feature or fix: `feature/NNN-name`, `fix/short-name`, `chore/short-name`.
 - Conventional commits: `feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`. Keep them small and focused.
   A commit message says _why_.
+- Merge strategy: squash and merge only.
+- Sync with `git merge origin/main`, never rebase.
+- Open PRs as drafts early.
 - On a conflict: merge `main` into the feature branch and re-run `npm run check`.
 - Ask me before `git push` and before opening a PR. **Never merge PRs yourself.**
 - Every PR needs approval from **at least one other teammate** (the ruleset enforces this). The A1.0 decisions file
