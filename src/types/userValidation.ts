@@ -11,6 +11,10 @@ const USERNAME_PATTERN = /^[A-Za-z0-9_-]{3,30}$/;
 const PASSWORD_MIN_CHARACTERS = 8;
 export const PASSWORD_MAX_BYTES = 72; // bcrypt ignores everything after this
 
+// Shared with the User model, so both layers apply the same rules.
+export const isValidEmail = (email: string): boolean => EMAIL_PATTERN.test(email);
+export const isValidUsername = (username: string): boolean => USERNAME_PATTERN.test(username);
+
 // Anything that isn't a string becomes '', so objects like { $ne: null } never reach a query.
 const readString = (body: unknown, field: string): string => {
   if (typeof body !== 'object' || body === null) return '';
@@ -29,10 +33,10 @@ export const validateRegister = (body: unknown): ValidationResult<RegisterInput>
   const password = readString(body, 'password'); // never trimmed
   const details: FieldErrors = {};
 
-  if (!EMAIL_PATTERN.test(email) || email.endsWith(RESERVED_EMAIL_DOMAIN)) {
+  if (!isValidEmail(email) || email.endsWith(RESERVED_EMAIL_DOMAIN)) {
     details.email = 'Must be a valid email address';
   }
-  if (!USERNAME_PATTERN.test(username)) {
+  if (!isValidUsername(username)) {
     details.username = 'Must be 3-30 characters: letters, digits, _ and -';
   }
   if (password.length < PASSWORD_MIN_CHARACTERS) {

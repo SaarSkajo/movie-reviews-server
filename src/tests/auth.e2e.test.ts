@@ -1,10 +1,11 @@
 import type { Express } from 'express';
+import mongoose from 'mongoose';
 import request, { type Response } from 'supertest';
+import { User } from '../models/userModel';
 import { initApp } from '../server';
 
 // API contract: docs/features/009-auth.md, section 2.
-// TODO(#8): once initApp() connects to MongoDB, add User.init(), collection cleanup, closing the connection,
-// and the checks that read the database (hashed password, saved refresh token).
+// The "with a database" group needs MongoDB, and initApp() connecting to it (#8).
 
 const PASSWORD = 's3cret-pass';
 
@@ -40,129 +41,172 @@ beforeAll(async () => {
   app = await initApp();
 });
 
-describe('POST /auth/register', () => {
-  it('returns 201 with only the public user fields', async () => {
-    const user = newUser();
-    const res = await register(user);
-    expect(res.status).toBe(201);
-    expect(res.body).toEqual({
-      _id: expect.stringMatching(/^[0-9a-f]{24}$/) as string,
-      email: user.email,
-      username: user.username,
-      role: 'user',
+afterAll(async () => {
+  await mongoose.connection.close();
+});
+
+describe('invalid input', () => {
+  describe('POST /auth/register', () => {
+    it.each([
+      ['missing email', { email: undefined }, 'email'],
+      ['malformed email', { email: 'not-an-email' }, 'email'],
+      ['reserved email domain', { email: 'x@deleted.invalid' }, 'email'],
+      ['missing username', { username: undefined }, 'username'],
+      ['username with a space', { username: 'da na' }, 'username'],
+      ['missing password', { password: undefined }, 'password'],
+      ['password of 7 characters', { password: '1234567' }, 'password'],
+      ['password over 72 bytes', { password: 'a'.repeat(73) }, 'password'],
+      ['object instead of a string', { email: { $ne: null } }, 'email'],
+    ])('returns 400 for %s', async (_name, change, field) => {
+      const res = await register({ ...newUser(), ...change });
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual({
+        message: 'Invalid input',
+        details: { [field]: expect.any(String) as string },
+      });
+    });
+
+    it('returns 400 when there is no body', async () => {
+      const res = await request(app).post('/auth/register');
+      expect(res.status).toBe(400);
     });
   });
 
-  it('trims and lowercases the email and trims the username', async () => {
-    const user = newUser();
-    const res = await register({
-      ...user,
-      email: `  ${user.email.toUpperCase()} `,
-      username: ` ${user.username} `,
+  describe('POST /auth/login', () => {
+    it.each([
+      ['missing email', { password: PASSWORD }],
+      ['missing password', { email: 'dana@example.com' }],
+      ['object instead of a string', { email: { $ne: null }, password: PASSWORD }],
+    ])('returns 400 for %s', async (_name, body) => {
+      const res = await login(body);
+      expect(res.status).toBe(400);
     });
-    expect(res.status).toBe(201);
-    expect(res.body).toMatchObject({ email: user.email, username: user.username });
-  });
-
-  it('ignores a role in the body', async () => {
-    const res = await register({ ...newUser(), role: 'admin' });
-    expect(res.status).toBe(201);
-    expect(res.body).toMatchObject({ role: 'user' });
-  });
-
-  it.each([
-    ['missing email', { email: undefined }, 'email'],
-    ['malformed email', { email: 'not-an-email' }, 'email'],
-    ['reserved email domain', { email: 'x@deleted.invalid' }, 'email'],
-    ['missing username', { username: undefined }, 'username'],
-    ['username with a space', { username: 'da na' }, 'username'],
-    ['missing password', { password: undefined }, 'password'],
-    ['password of 7 characters', { password: '1234567' }, 'password'],
-    ['password over 72 bytes', { password: 'a'.repeat(73) }, 'password'],
-    ['object instead of a string', { email: { $ne: null } }, 'email'],
-  ])('returns 400 for %s', async (_name, change, field) => {
-    const res = await register({ ...newUser(), ...change });
-    expect(res.status).toBe(400);
-    expect(res.body).toEqual({
-      message: 'Invalid input',
-      details: { [field]: expect.any(String) as string },
-    });
-  });
-
-  it('returns 400 when there is no body', async () => {
-    const res = await request(app).post('/auth/register');
-    expect(res.status).toBe(400);
-  });
-
-  it('returns 409 for a taken email, ignoring letter case', async () => {
-    const user = newUser();
-    await register(user);
-    const res = await register({ ...newUser(), email: user.email.toUpperCase() });
-    expect(res.status).toBe(409);
-    expect(res.body).toEqual({ message: 'Email already exists' });
-  });
-
-  it('returns 409 for a taken username, ignoring letter case', async () => {
-    const user = newUser();
-    await register(user);
-    const res = await register({ ...newUser(), username: user.username.toUpperCase() });
-    expect(res.status).toBe(409);
-    expect(res.body).toEqual({ message: 'Username already exists' });
   });
 });
 
-describe('POST /auth/login', () => {
-  it('returns 200 with both tokens and the public user', async () => {
-    const user = newUser();
-    await register(user);
-    const res = await login({ email: user.email, password: user.password });
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual({
-      accessToken: expect.any(String) as string,
-      refreshToken: expect.any(String) as string,
-      user: {
-        _id: expect.any(String) as string,
+describe('with a database', () => {
+  beforeAll(async () => {
+    await User.init(); // wait for the unique indexes
+    await User.deleteMany({});
+  });
+
+  afterAll(async () => {
+    await User.deleteMany({});
+  });
+
+  describe('POST /auth/register', () => {
+    it('returns 201 with only the public user fields', async () => {
+      const user = newUser();
+      const res = await register(user);
+      expect(res.status).toBe(201);
+      expect(res.body).toEqual({
+        _id: expect.stringMatching(/^[0-9a-f]{24}$/) as string,
         email: user.email,
         username: user.username,
         role: 'user',
-      },
+      });
+    });
+
+    it('trims and lowercases the email and trims the username', async () => {
+      const user = newUser();
+      const res = await register({
+        ...user,
+        email: `  ${user.email.toUpperCase()} `,
+        username: ` ${user.username} `,
+      });
+      expect(res.status).toBe(201);
+      expect(res.body).toMatchObject({ email: user.email, username: user.username });
+    });
+
+    it('ignores a role in the body', async () => {
+      const res = await register({ ...newUser(), role: 'admin' });
+      expect(res.status).toBe(201);
+      expect(res.body).toMatchObject({ role: 'user' });
+    });
+
+    it('returns 409 for a taken email, ignoring letter case', async () => {
+      const user = newUser();
+      await register(user);
+      const res = await register({ ...newUser(), email: user.email.toUpperCase() });
+      expect(res.status).toBe(409);
+      expect(res.body).toEqual({ message: 'Email already exists' });
+    });
+
+    it('returns 409 for a taken username, ignoring letter case', async () => {
+      const user = newUser();
+      await register(user);
+      const res = await register({ ...newUser(), username: user.username.toUpperCase() });
+      expect(res.status).toBe(409);
+      expect(res.body).toEqual({ message: 'Username already exists' });
+    });
+
+    it('accepts only one of two simultaneous requests for the same user', async () => {
+      const user = newUser();
+      const responses = await Promise.all([register(user), register(user)]);
+      expect(responses.map((res) => res.status).sort()).toEqual([201, 409]);
+    });
+
+    it('stores the password as a bcrypt hash, never as typed', async () => {
+      const user = newUser();
+      await register(user);
+      const stored = await User.findOne({ email: user.email }).select('+password').lean();
+      expect(stored?.password).toMatch(/^\$2b\$10\$/);
     });
   });
 
-  it('gives a different refresh token for every login', async () => {
-    const user = newUser();
-    await register(user);
-    const first = await login({ email: user.email, password: user.password });
-    const second = await login({ email: user.email, password: user.password });
-    expect(first.status).toBe(200);
-    expect(second.status).toBe(200);
-    expect(first.body.refreshToken).not.toBe(second.body.refreshToken);
-  });
+  describe('POST /auth/login', () => {
+    it('returns 200 with both tokens and the public user', async () => {
+      const user = newUser();
+      await register(user);
+      const res = await login({ email: user.email, password: user.password });
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        accessToken: expect.any(String) as string,
+        refreshToken: expect.any(String) as string,
+        user: {
+          _id: expect.any(String) as string,
+          email: user.email,
+          username: user.username,
+          role: 'user',
+        },
+      });
+    });
 
-  it('returns the same 401 for a wrong email and a wrong password', async () => {
-    const user = newUser();
-    await register(user);
-    const wrongPassword = await login({ email: user.email, password: 'wrong-pass' });
-    const wrongEmail = await login({ email: 'nobody@example.com', password: user.password });
-    expect(wrongPassword.status).toBe(401);
-    expect(wrongEmail.status).toBe(401);
-    expect(wrongPassword.body).toEqual({ message: 'Invalid email or password' });
-    expect(wrongEmail.body).toEqual(wrongPassword.body);
-  });
+    it('gives a different refresh token for every login', async () => {
+      const user = newUser();
+      await register(user);
+      const first = await login({ email: user.email, password: user.password });
+      const second = await login({ email: user.email, password: user.password });
+      expect(first.status).toBe(200);
+      expect(second.status).toBe(200);
+      expect(first.body.refreshToken).not.toBe(second.body.refreshToken);
+    });
 
-  it('does not accept the right password with spaces around it', async () => {
-    const user = newUser();
-    await register(user);
-    const res = await login({ email: user.email, password: ` ${user.password} ` });
-    expect(res.status).toBe(401);
-  });
+    it('returns the same 401 for a wrong email and a wrong password', async () => {
+      const user = newUser();
+      await register(user);
+      const wrongPassword = await login({ email: user.email, password: 'wrong-pass' });
+      const wrongEmail = await login({ email: 'nobody@example.com', password: user.password });
+      expect(wrongPassword.status).toBe(401);
+      expect(wrongEmail.status).toBe(401);
+      expect(wrongPassword.body).toEqual({ message: 'Invalid email or password' });
+      expect(wrongEmail.body).toEqual(wrongPassword.body);
+    });
 
-  it.each([
-    ['missing email', { password: PASSWORD }],
-    ['missing password', { email: 'dana@example.com' }],
-    ['object instead of a string', { email: { $ne: null }, password: PASSWORD }],
-  ])('returns 400 for %s', async (_name, body) => {
-    const res = await login(body);
-    expect(res.status).toBe(400);
+    it('does not accept the right password with spaces around it', async () => {
+      const user = newUser();
+      await register(user);
+      const res = await login({ email: user.email, password: ` ${user.password} ` });
+      expect(res.status).toBe(401);
+    });
+
+    it('stores the refresh token of every login', async () => {
+      const user = newUser();
+      await register(user);
+      const first = await login({ email: user.email, password: user.password });
+      const second = await login({ email: user.email, password: user.password });
+      const stored = await User.findOne({ email: user.email }).select('+refreshTokens').lean();
+      expect(stored?.refreshTokens).toEqual([first.body.refreshToken, second.body.refreshToken]);
+    });
   });
 });
