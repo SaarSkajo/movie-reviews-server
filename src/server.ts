@@ -1,4 +1,5 @@
 import express, { type Express, type Request, type Response } from 'express';
+import { authRouter } from './routes/authRoutes';
 
 // Builds the Express app without listening, so tests can import it with supertest.
 // Routers are mounted here as features are added (routes/ -> controllers/ -> services/).
@@ -9,6 +10,8 @@ export const initApp = (): Promise<Express> => {
   app.get('/health', (_req: Request, res: Response) => {
     res.status(200).json({ status: 'ok' });
   });
+
+  app.use('/auth', authRouter);
 
   // TODO(feature #1): await mongoose.connect(...) here and make this function async again.
   return Promise.resolve(app);

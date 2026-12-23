@@ -1,0 +1,118 @@
+import express from 'express';
+import request from 'supertest';
+import { authRouter } from '../routes/authRoutes';
+import * as authService from '../services/authService';
+import type { PublicUser } from '../types/auth';
+
+// Mock only the service functions; the real error classes are needed for `instanceof`.
+jest.mock('../services/authService', () => ({
+  ...jest.requireActual<typeof authService>('../services/authService'),
+  register: jest.fn(),
+  login: jest.fn(),
+}));
+
+const registerMock = jest.mocked(authService.register);
+const loginMock = jest.mocked(authService.login);
+
+// Only the auth router, so this suite never needs a database.
+const app = express();
+app.use(express.json());
+app.use('/auth', authRouter);
+
+const user: PublicUser = {
+  _id: '6766f0a1c2d3e4f5a6b7c8d9',
+  email: 'dana@example.com',
+  username: 'dana',
+  role: 'user',
+};
+const registerBody = { email: 'dana@example.com', username: 'dana', password: 's3cret-pass' };
+const loginBody = { email: 'dana@example.com', password: 's3cret-pass' };
+
+let consoleError: jest.SpyInstance;
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+});
+
+afterEach(() => {
+  consoleError.mockRestore();
+});
+
+describe('register', () => {
+  it('passes the validated input to the service and returns 201', async () => {
+    registerMock.mockResolvedValue(user);
+    const res = await request(app)
+      .post('/auth/register')
+      .send({ ...registerBody, email: ' Dana@Example.com ', password: ' s3cret  ', role: 'admin' });
+    expect(res.status).toBe(201);
+    expect(res.body).toEqual(user);
+    expect(registerMock).toHaveBeenCalledWith({ ...registerBody, password: ' s3cret  ' });
+  });
+
+  it('returns 400 with details and does not call the service', async () => {
+    const res = await request(app)
+      .post('/auth/register')
+      .send({ ...registerBody, username: 'x' });
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({
+      message: 'Invalid input',
+      details: { username: expect.any(String) as string },
+    });
+    expect(registerMock).not.toHaveBeenCalled();
+  });
+
+  it('returns 400 when there is no body', async () => {
+    const res = await request(app).post('/auth/register');
+    expect(res.status).toBe(400);
+  });
+
+  it.each([
+    ['email', 'Email already exists'],
+    ['username', 'Username already exists'],
+  ] as const)('returns 409 for a duplicate %s', async (field, message) => {
+    registerMock.mockRejectedValue(new authService.DuplicateUserError(field));
+    const res = await request(app).post('/auth/register').send(registerBody);
+    expect(res.status).toBe(409);
+    expect(res.body).toEqual({ message });
+  });
+
+  it('returns a generic 500 for an unexpected error', async () => {
+    registerMock.mockRejectedValue(new Error('db host 10.0.0.1 is down'));
+    const res = await request(app).post('/auth/register').send(registerBody);
+    expect(res.status).toBe(500);
+    expect(res.body).toEqual({ message: 'Internal server error' });
+    expect(consoleError).toHaveBeenCalled();
+  });
+});
+
+describe('login', () => {
+  it('returns 200 with the tokens and user', async () => {
+    const result = { accessToken: 'access', refreshToken: 'refresh', user };
+    loginMock.mockResolvedValue(result);
+    const res = await request(app).post('/auth/login').send(loginBody);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual(result);
+    expect(loginMock).toHaveBeenCalledWith(loginBody);
+  });
+
+  it('returns 400 and does not call the service when a field is missing', async () => {
+    const res = await request(app).post('/auth/login').send({ email: loginBody.email });
+    expect(res.status).toBe(400);
+    expect(loginMock).not.toHaveBeenCalled();
+  });
+
+  it('returns 401 for invalid credentials', async () => {
+    loginMock.mockRejectedValue(new authService.InvalidCredentialsError());
+    const res = await request(app).post('/auth/login').send(loginBody);
+    expect(res.status).toBe(401);
+    expect(res.body).toEqual({ message: 'Invalid email or password' });
+  });
+
+  it('returns a generic 500 for an unexpected error', async () => {
+    loginMock.mockRejectedValue(new Error('db host 10.0.0.1 is down'));
+    const res = await request(app).post('/auth/login').send(loginBody);
+    expect(res.status).toBe(500);
+    expect(res.body).toEqual({ message: 'Internal server error' });
+  });
+});
