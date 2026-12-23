@@ -91,20 +91,22 @@ Dependencies point **down only**. A layer never imports from a layer above it.
 ### Authentication (Lecture 02 A): JWT access token + refresh-token rotation
 
 - Routes (`authRoutes.ts`, mounted at `/auth`): `POST /register`, `POST /login`, `POST /logout`,
-  `POST /refreshToken`. Logic lives in `services/authService.ts`, not in the controller.
-- **Register:** validate email/password (Zod) → reject an existing email → hash the password with `bcrypt` → save → 201.
+  `POST /refreshToken`, `GET /me` (the logged-in user). Logic lives in `services/authService.ts`, not in the controller.
+- **Register:** validate email/password (manual checks until Lecture 03, then Zod) → reject an existing email → hash the password with `bcrypt` → save → 201.
   **Never return the password hash** in any response.
 - **Login:** validate → find the user → `bcrypt.compare` → issue an `accessToken` (signed with
   `ACCESS_TOKEN_SECRET`, `expiresIn: JWT_TOKEN_EXPIRATION`) and a `refreshToken` (signed with `REFRESH_TOKEN_SECRET`)
   → store the refresh token in `user.refreshTokens[]` (an array, so the user can log in from several devices).
 - **Refresh (rotation):** a refresh token is single-use. On use, replace it in the array with a new one and return a new
   pair. **Reuse of a token that's not in the array means theft:** clear _all_ of the user's refresh tokens → 403.
-- **Logout:** the client sends the refresh token. If it's valid, remove it. If it's invalid or reused, clear all of the user's tokens.
+- **Logout:** the client sends the refresh token. If it's valid, remove it. If it's validly signed but not in the array (reused), clear all of the user's tokens → 403. With a bad signature we don't know whose token it is, so just return 403.
 - **`authMiddleware`:** read `Authorization: <scheme> <token>` and take the token after the space (the lecture's
   tests send `JWT <token>`; `Bearer <token>` works too). No token → **401**. Invalid or expired token → **403**.
+  Then load the user (through a service): deleted or missing → **401**.
   On success, set a typed `req.user` (`TokenPayload` in `types/`; check the result of `jwt.verify` with a type
   guard, never `as any`).
-- The JWT payload is **encoded, not encrypted**: it holds only `_id`. Never put the email, roles or secrets in it.
+- The JWT payload is **encoded, not encrypted**: it holds only `_id`, plus a random `jti` in refresh
+  tokens so that no two are identical. Never put the email, roles or secrets in it.
 - Protected resources take the owner/sender from `req.user._id`, **never from the request body**.
 - Wrong email and wrong password get the same error message (don't reveal which accounts exist).
 
