@@ -1,5 +1,10 @@
+import mongoose from 'mongoose';
 import request from 'supertest';
 import { initApp } from '../server';
+
+afterAll(async () => {
+  await mongoose.connection.close();
+});
 
 describe('GET /health', () => {
   it('returns 200 with status ok', async () => {
