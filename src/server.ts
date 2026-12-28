@@ -2,6 +2,7 @@ import os from 'node:os';
 import express, { type Express, type Request, type Response } from 'express';
 import mongoose from 'mongoose';
 import { dbConfig } from './config/dbConfig';
+import { errorHandler } from './middlewares/errorHandler';
 import { authRouter } from './routes/authRoutes';
 import { movieRouter } from './routes/movieRoutes';
 
@@ -23,6 +24,8 @@ export const initApp = async (): Promise<Express> => {
 
   app.use('/movies', movieRouter);
   app.use('/auth', authRouter);
+
+  app.use(errorHandler); // must stay last
 
   return app;
 };
