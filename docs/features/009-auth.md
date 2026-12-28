@@ -144,15 +144,15 @@ A `role` in the register body is ignored: the new user is always `user`.
 - [x] Register 409: duplicate email and username, including different letter case
 - [x] Login: 200 with both tokens and the user; refresh token saved in the DB; two quick logins give different refresh tokens
 - [x] Login 400 for a missing or object value; the same 401 body for a wrong email and a wrong password
-- [ ] `/me`: 200 with `JWT` and with `Bearer`; 401 with no token; 403 for a garbage, expired or refresh token
-- [ ] `/me`: 401 when the user is removed, and when `deletedAt` is set
-- [ ] No response contains `password`, `refreshTokens`, `deletedAt` or `__v`
+- [x] `/me`: 200 with `JWT` and with `Bearer`; 401 with no token; 403 for a garbage, expired or refresh token
+- [x] `/me`: 401 when the user is removed, and when `deletedAt` is set
+- [x] No response contains `password`, `refreshTokens`, `deletedAt` or `__v`
 
 **Unit and integration, per layer**
 
 - [x] Controller (mock: `authService`): error → status mapping; unexpected error → generic 500
-- [ ] Middleware (mocks: `authService`, `userService`): header parsing, 401 vs 403, sets `req.user`, calls `next` once
-- [ ] `authService` (mocks: `User`, `bcrypt`; `jsonwebtoken` is real, so real tokens are checked): hashes before saving, 11000 → duplicate error, compare on
+- [x] Middleware (mocks: `authService`, `userService`): header parsing, 401 vs 403, sets `req.user`, calls `next` once
+- [x] `authService` (mocks: `User`, `bcrypt`; `jsonwebtoken` is real, so real tokens are checked): hashes before saving, 11000 → duplicate error, compare on
       unknown email, payload guard, `ensureAdmin` (creates / does nothing / refuses to promote)
 - [x] `errorHandler`: malformed JSON on `/auth` and `/movies`, other client errors, generic 500, the body is never logged
 - [x] Validation helpers and `authConfig`: limits, multi-byte passwords, bad durations, equal secrets
@@ -202,13 +202,13 @@ Not applicable: no AI in this feature.
 - [x] `registerAndLogin()` helper
 - [x] `requests.rest` (Swagger: follow-up on #11, A1.5 isn't merged yet)
 - [x] E2E GREEN, `npm run check` passes
-- [ ] Review checklist passed (`/review-changes`)
-- [ ] PR merged, branch deleted
+- [x] Review checklist passed (`/review-changes`)
+- [x] PR merged, branch deleted
 
 **Second PR**
 
-- [ ] E2E RED (`/auth/me`)
-- [ ] Layers GREEN: middleware ☐ controller ☐ service ☐
+- [x] E2E RED (`/auth/me`)
+- [x] Layers GREEN: middleware ☑ controller ☑ service ☑
 - [ ] Seed script, `.env.example`, `requests.rest`, Swagger
 - [ ] E2E GREEN, `npm run check` passes
 - [ ] Review checklist passed (`/review-changes`)

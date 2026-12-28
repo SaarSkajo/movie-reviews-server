@@ -10,6 +10,7 @@ import type {
   PublicUser,
   RegisterInput,
   TokenPayload,
+  UserRole,
 } from '../types/auth';
 import { PASSWORD_MAX_BYTES } from '../types/userValidation';
 import { toPublicUser } from './userService';
@@ -77,7 +78,10 @@ export const verifyAccessToken = (token: string): TokenPayload | null => {
   }
 };
 
-export const register = async (input: RegisterInput): Promise<PublicUser> => {
+const createUser = async (
+  input: RegisterInput,
+  privileges: { role?: UserRole } = {},
+): Promise<PublicUser> => {
   const { email, username, password } = input;
   if (await User.exists({ email })) throw new DuplicateUserError('email');
   if (await User.exists({ username }).collation(USERNAME_COLLATION)) {
@@ -86,13 +90,25 @@ export const register = async (input: RegisterInput): Promise<PublicUser> => {
 
   const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
   try {
-    return toPublicUser(await User.create({ email, username, password: passwordHash }));
+    return toPublicUser(
+      await User.create({ email, username, password: passwordHash, ...privileges }),
+    );
   } catch (error) {
     // Two simultaneous requests can both pass the checks above; the unique index stops the second one.
     const field = duplicateField(error);
     if (field) throw new DuplicateUserError(field);
     throw error;
   }
+};
+
+// Takes only the input, so a request can never choose the role.
+export const register = (input: RegisterInput): Promise<PublicUser> => createUser(input);
+
+// For the seed script. If the email or username belongs to a normal user it throws, and never promotes them.
+export const ensureAdmin = async (input: RegisterInput): Promise<'created' | 'exists'> => {
+  if (await User.exists({ role: 'admin', deletedAt: { $exists: false } })) return 'exists';
+  await createUser(input, { role: 'admin' });
+  return 'created';
 };
 
 export const login = async (input: LoginInput): Promise<LoginResult> => {
