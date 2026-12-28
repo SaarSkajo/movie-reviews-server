@@ -64,8 +64,8 @@ Decisions for the open points are recorded in `docs/features/000-assignment-1-de
 - [ ] A1.6 Reviews: model (movie ref, user ref, rating, text), CRUD, list the reviews of a movie
 - [ ] A1.7 Movie details: review count + average rating (aggregation in a service, with unit tests)
 - [ ] A1.8 Movie search (e.g. title/genre/director/actor/year via query params) + validation
-- [ ] A1.9 (L02 A) Auth: `User` model, register/login (bcrypt + JWT), `authMiddleware` ← CURRENT (Saar)
-- [ ] A1.10 (L02 A) Refresh-token rotation + logout; protect write routes; ownership checks; admin-only `GET /users` + `DELETE /users/:id` (soft delete); update all tests
+- [x] A1.9 (L02 A) Auth: `User` model, register/login (bcrypt + JWT), `authMiddleware`
+- [ ] A1.10 (L02 A) Refresh-token rotation + logout; protect write routes; ownership checks; admin-only `GET /users` + `DELETE /users/:id` (soft delete); update all tests ← CURRENT (Saar)
 - [ ] A1.11 Hardening: central error handler, validation everywhere, coverage report, README
 - [ ] A1.12 Submission: public repo, both partners' commits/PRs, video (tests + Swagger), submission file
 
