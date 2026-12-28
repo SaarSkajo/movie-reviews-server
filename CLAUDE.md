@@ -31,6 +31,7 @@ something is unclear or the design seems wrong, stop and ask. Don't guess.
 | Lint / format                                | `npm run lint` · `npm run lint:fix` · `npm run format`     |
 | **Everything (run before every commit)**     | `npm run check`                                            |
 | AI evaluation (needs Ollama running)         | `npm run eval`                                             |
+| Create the first admin (`SEED_ADMIN_*`)      | `npm run seed:admin`                                       |
 
 Node ≥ 22. Env vars are loaded natively (`--env-file=.env`); Jest loads `.env.test`.
 `.env.example` / `.env.test.example` hold the variable names. Keep them in sync when you add a variable.
@@ -163,7 +164,7 @@ sessions. The plan file is the memory and the record of the work.
 ### Testing vs. Evaluation (both are required for AI features)
 
 - **Jest mechanics (Lecture 02 B):** tests run `--runInBand` (sequentially) because they share one test database
-  (`.env.test` → a separate `DATABASE_URL`). Each suite: `beforeAll` → `await initApp()` + clean the collections it
+  (`.env.test` → a separate `DATABASE_URL`; `setupEnv.ts` stops the tests unless its name ends with `-test`). Each suite: `beforeAll` → `await initApp()` + clean the collections it
   uses; `afterAll` → clean up + `await mongoose.connection.close()`. Protected routes: register + login in
   `beforeAll`/`beforeEach` via helpers in `src/tests/helpers/`, then `.set('Authorization', 'JWT ' + accessToken)`.
   Test the auth failure paths too (401 without a token, 403 with a bad or expired token, refresh-token reuse).
