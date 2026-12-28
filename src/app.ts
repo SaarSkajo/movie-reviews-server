@@ -1,6 +1,6 @@
 import { initApp } from './server';
 
-// Entry point: build the app and start listening. DB connection is added in the first feature.
+// Entry point: build the app (which connects to MongoDB) and start listening.
 const port = Number(process.env.PORT ?? 3000);
 
 initApp()

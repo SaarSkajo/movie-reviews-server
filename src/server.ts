@@ -1,9 +1,18 @@
+import os from 'node:os';
 import express, { type Express, type Request, type Response } from 'express';
+import mongoose from 'mongoose';
+import { dbConfig } from './config/dbConfig';
 import { movieRouter } from './routes/movieRoutes';
 
-// Builds the Express app without listening, so tests can import it with supertest.
+// Connects to MongoDB and builds the Express app without listening, so tests can import it with supertest.
 // Routers are mounted here as features are added (routes/ -> controllers/ -> services/).
-export const initApp = (): Promise<Express> => {
+export const initApp = async (): Promise<Express> => {
+  // Connect first: if this fails, the server doesn't start.
+  // The MongoDB driver loads `os` with a dynamic import, which Jest doesn't support, so we pass it in.
+  await mongoose.connect(dbConfig.databaseUrl, { runtimeAdapters: { os } });
+  // Wait for every model's indexes: the unique ones block duplicates, so they must exist before the first request.
+  await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
+
   const app = express();
   app.use(express.json());
 
@@ -13,6 +22,5 @@ export const initApp = (): Promise<Express> => {
 
   app.use('/movies', movieRouter);
 
-  // TODO(feature #1): await mongoose.connect(...) here and make this function async again.
-  return Promise.resolve(app);
+  return app;
 };
