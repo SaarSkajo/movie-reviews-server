@@ -30,3 +30,31 @@ Content-Type: application/json
 
 ### Delete a movie
 DELETE http://localhost:3000/movies/PASTE_ID_HERE
+
+### Register (the second time: 409, the email is taken)
+POST http://localhost:3000/auth/register
+Content-Type: application/json
+
+{
+  "email": "dana@example.com",
+  "username": "dana",
+  "password": "S3cret-pass"
+}
+
+### Log in
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "email": "dana@example.com",
+  "password": "S3cret-pass"
+}
+
+### Log in with a wrong password (401)
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "email": "dana@example.com",
+  "password": "wrong-pass"
+}

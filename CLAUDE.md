@@ -62,6 +62,7 @@ Dependencies point **down only**. A layer never imports from a layer above it.
 | `types/`                        | Shared types, DTOs, Zod schemas used by more than one layer                                                                                                                                       | —                                                   |
 | `config/`                       | Read and validate env vars **once** (Zod) and export a typed config object                                                                                                                        | —                                                   |
 | `tests/`                        | Jest tests: `*.test.ts` (unit, per layer) and `*.e2e.test.ts` (supertest). Shared fixtures/mocks in `tests/helpers/`                                                                              | —                                                   |
+| `scripts/`                      | One-off command-line scripts run through npm (e.g. `seedAdmin.ts`). They call services                                                                                                            | be imported by the app, contain business logic      |
 | `evaluation/`                   | AI evaluation: `datasets/*.json` (ground truth), metric functions, `runEval.ts`                                                                                                                   | be picked up by Jest (never name files `*.test.ts`) |
 | `docs/features/`                | One plan file per feature (see Workflow)                                                                                                                                                          | —                                                   |
 | `dist/`                         | Compiled JS output. Never edit, never commit                                                                                                                                                      | —                                                   |
@@ -106,7 +107,7 @@ Dependencies point **down only**. A layer never imports from a layer above it.
 - **`authMiddleware`:** read `Authorization: <scheme> <token>` and take the token after the space (the lecture's
   tests send `JWT <token>`; `Bearer <token>` works too). No token → **401**. Invalid or expired token → **403**.
   Then load the user (through a service): deleted or missing → **401**.
-  On success, set a typed `req.user` (`TokenPayload` in `types/`; check the result of `jwt.verify` with a type
+  On success, set a typed `req.user` (`PublicUser` in `types/`; check the result of `jwt.verify` with a type
   guard, never `as any`).
 - The JWT payload is **encoded, not encrypted**: it holds only `_id`, plus a random `jti` in refresh
   tokens so that no two are identical. Never put the email, roles or secrets in it.

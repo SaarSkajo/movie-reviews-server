@@ -174,7 +174,7 @@ If the creator or reviewer was deleted, `username` is `"Deleted user"`.
 - **New env vars:** `SEED_ADMIN_EMAIL`, `SEED_ADMIN_USERNAME`, `SEED_ADMIN_PASSWORD`. Step A1.9 adds them to `.env.example`
   along with `npm run seed:admin`, which does nothing if an admin already exists.
 
-All strings are trimmed.
+All strings are trimmed, except passwords, which are used exactly as typed.
 
 ### Movie (`IMovie`)
 
@@ -208,14 +208,14 @@ Unique: `movie` + `user`. A second POST → 409; change the review with PUT. Own
 
 ### User (`IUser`)
 
-| Field             | Rules                                                                                                                 |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `email`           | Required, unique, lowercase, valid format. Registration rejects `@deleted.invalid` (reserved for deleted users) → 400 |
-| `username`        | Required, unique ignoring case, 3–30 characters: letters, digits, `_` and `-`. Shown next to reviews                  |
-| `password`        | Min 8 characters, max 72 bytes (bcrypt's limit), checked before hashing. Stored as a bcrypt hash, never returned      |
-| `role`            | `user` or `admin`, default `user`                                                                                     |
-| `refreshTokens[]` | One per logged-in device, never returned                                                                              |
-| `deletedAt`       | Set on soft delete, never returned                                                                                    |
+| Field             | Rules                                                                                                                                                                                                                                                                               |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `email`           | Required, unique, lowercase, valid format. Registration rejects `@deleted.invalid` (reserved for deleted users) → 400                                                                                                                                                               |
+| `username`        | Required, unique ignoring case, 3–30 characters: letters, digits, `_` and `-`. Shown next to reviews                                                                                                                                                                                |
+| `password`        | Min 8 characters, max 72 bytes (bcrypt's limit), with at least one capital letter (A-Z), one digit (0-9) and one symbol (not a letter, digit or whitespace). Checked before hashing, at registration only: login doesn't check these rules. Stored as a bcrypt hash, never returned |
+| `role`            | `user` or `admin`, default `user`                                                                                                                                                                                                                                                   |
+| `refreshTokens[]` | One per logged-in device, never returned                                                                                                                                                                                                                                            |
+| `deletedAt`       | Set on soft delete, never returned                                                                                                                                                                                                                                                  |
 
 The `email`, `username` and `password` validators, including `required`, apply only while `deletedAt` is not set.
 
@@ -246,18 +246,19 @@ The `email`, `username` and `password` validators, including `required`, apply o
 
 ## 4. Decisions & trade-offs
 
-| Decision                               | Why                                                                        | Cost we accept                                                        |
-| -------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Rating calculated on read              | Never out of date; no counters to keep in sync                             | The default sort aggregates all matching movies before paging         |
-| Soft delete for users, hard for movies | Reviews and averages survive a user; a review without its movie has no use | Anonymisation can't be undone                                         |
-| Email is released on soft delete       | No personal data is kept                                                   | The person can register again and review the same movie a second time |
-| User loaded on every protected request | Deletion takes effect at once, and the role is always current              | One extra DB read per request                                         |
-| PUT is a partial update                | Matches the lecture's `BaseController`                                     | Differs from strict REST, where that is PATCH                         |
-| Cascade delete without a transaction   | Our single-node MongoDB doesn't support transactions                       | A review posted at that exact moment could be orphaned                |
-| One review per user per movie          | One person can't skew an average                                           | Changing an opinion means PUT, and no history is kept                 |
-| Unique `title` + `releaseYear`         | Blocks accidental duplicates                                               | Two different films with the same title and year can't both be added  |
-| At least 2 actors                      | Agreed data quality rule                                                   | Films with one or no credited actors can't be added                   |
-| Mixed nested and flat routes           | Short URLs, and the movie is explicit where it's needed                    | Two route files deal with reviews                                     |
+| Decision                                              | Why                                                                        | Cost we accept                                                        |
+| ----------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Rating calculated on read                             | Never out of date; no counters to keep in sync                             | The default sort aggregates all matching movies before paging         |
+| Soft delete for users, hard for movies                | Reviews and averages survive a user; a review without its movie has no use | Anonymisation can't be undone                                         |
+| Email is released on soft delete                      | No personal data is kept                                                   | The person can register again and review the same movie a second time |
+| User loaded on every protected request                | Deletion takes effect at once, and the role is always current              | One extra DB read per request                                         |
+| PUT is a partial update                               | Matches the lecture's `BaseController`                                     | Differs from strict REST, where that is PATCH                         |
+| Cascade delete without a transaction                  | Our single-node MongoDB doesn't support transactions                       | A review posted at that exact moment could be orphaned                |
+| One review per user per movie                         | One person can't skew an average                                           | Changing an opinion means PUT, and no history is kept                 |
+| Unique `title` + `releaseYear`                        | Blocks accidental duplicates                                               | Two different films with the same title and year can't both be added  |
+| At least 2 actors                                     | Agreed data quality rule                                                   | Films with one or no credited actors can't be added                   |
+| Passwords need a capital letter, a digit and a symbol | Composition rules are a team choice                                        | NIST SP 800-63B-4 advises against them and prefers longer passwords   |
+| Mixed nested and flat routes                          | Short URLs, and the movie is explicit where it's needed                    | Two route files deal with reviews                                     |
 
 ## 5. Test plan (Jest, written first)
 
