@@ -2,6 +2,7 @@ import express from 'express';
 import request from 'supertest';
 import { authRouter } from '../routes/authRoutes';
 import * as authService from '../services/authService';
+import * as userService from '../services/userService';
 import type { PublicUser } from '../types/auth';
 
 // Mock only the service functions; the real error classes are needed for `instanceof`.
@@ -9,10 +10,14 @@ jest.mock('../services/authService', () => ({
   ...jest.requireActual<typeof authService>('../services/authService'),
   register: jest.fn(),
   login: jest.fn(),
+  verifyAccessToken: jest.fn(),
 }));
+jest.mock('../services/userService');
 
 const registerMock = jest.mocked(authService.register);
 const loginMock = jest.mocked(authService.login);
+const verifyMock = jest.mocked(authService.verifyAccessToken);
+const findMock = jest.mocked(userService.findActiveById);
 
 // Only the auth router, so this suite never needs a database.
 const app = express();
@@ -119,5 +124,20 @@ describe('login', () => {
     const res = await request(app).post('/auth/login').send(loginBody);
     expect(res.status).toBe(500);
     expect(res.body).toEqual({ message: 'Internal server error' });
+  });
+});
+
+describe('me', () => {
+  it('returns 200 with the user that authMiddleware loaded', async () => {
+    verifyMock.mockReturnValue({ _id: user._id });
+    findMock.mockResolvedValue(user);
+    const res = await request(app).get('/auth/me').set('Authorization', 'JWT the-token');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual(user);
+  });
+
+  it('is protected: returns 401 without a token', async () => {
+    const res = await request(app).get('/auth/me');
+    expect(res.status).toBe(401);
   });
 });

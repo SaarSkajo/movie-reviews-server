@@ -46,3 +46,9 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     sendError(res, error);
   }
 };
+
+// The route runs authMiddleware first, which already loaded the user.
+export const me = (req: Request, res: Response): void => {
+  if (!req.user) throw new Error('This route needs authMiddleware');
+  res.status(200).json(req.user);
+};
