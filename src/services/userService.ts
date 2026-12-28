@@ -1,5 +1,5 @@
 import type { Types } from 'mongoose';
-import type { IUser } from '../models/userModel';
+import { User, type IUser } from '../models/userModel';
 import type { PublicUser } from '../types/auth';
 
 type StoredUser = Pick<IUser, 'email' | 'username' | 'role'> & { _id: Types.ObjectId };
@@ -11,3 +11,9 @@ export const toPublicUser = (user: StoredUser): PublicUser => ({
   username: user.username,
   role: user.role,
 });
+
+// Returns null when the user is missing or soft-deleted.
+export const findActiveById = async (_id: string): Promise<PublicUser | null> => {
+  const user = await User.findOne({ _id, deletedAt: { $exists: false } }).lean();
+  return user && toPublicUser(user);
+};

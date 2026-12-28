@@ -1,10 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import { mongo } from 'mongoose';
+import { isValidObjectId, mongo } from 'mongoose';
 import { authConfig } from '../config/authConfig';
 import { User, USERNAME_COLLATION } from '../models/userModel';
-import type { LoginInput, LoginResult, PublicUser, RegisterInput } from '../types/auth';
+import type {
+  LoginInput,
+  LoginResult,
+  PublicUser,
+  RegisterInput,
+  TokenPayload,
+} from '../types/auth';
 import { PASSWORD_MAX_BYTES } from '../types/userValidation';
 import { toPublicUser } from './userService';
 
@@ -50,6 +56,26 @@ const signRefreshToken = (_id: string): string =>
     expiresIn: authConfig.refreshTokenSeconds,
     jwtid: randomUUID(),
   });
+
+const isTokenPayload = (payload: unknown): payload is TokenPayload =>
+  typeof payload === 'object' &&
+  payload !== null &&
+  '_id' in payload &&
+  typeof payload._id === 'string' &&
+  isValidObjectId(payload._id);
+
+// Returns null when the token is invalid or expired.
+export const verifyAccessToken = (token: string): TokenPayload | null => {
+  try {
+    // Only the algorithm we sign with, so a token can't choose a weaker one.
+    const payload: unknown = jwt.verify(token, authConfig.accessTokenSecret, {
+      algorithms: ['HS256'],
+    });
+    return isTokenPayload(payload) ? { _id: payload._id } : null;
+  } catch {
+    return null; // whatever the reason, the token can't be trusted
+  }
+};
 
 export const register = async (input: RegisterInput): Promise<PublicUser> => {
   const { email, username, password } = input;

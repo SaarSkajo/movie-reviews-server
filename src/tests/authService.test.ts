@@ -166,3 +166,34 @@ describe('login', () => {
     );
   });
 });
+
+describe('verifyAccessToken', () => {
+  const secret = process.env.ACCESS_TOKEN_SECRET ?? '';
+
+  it('returns the payload of a token from login', async () => {
+    const { accessToken } = await authService.login(loginInput);
+    expect(authService.verifyAccessToken(accessToken)).toEqual({ _id: ID });
+  });
+
+  it('refuses a refresh token', async () => {
+    const { refreshToken } = await authService.login(loginInput);
+    expect(authService.verifyAccessToken(refreshToken)).toBeNull();
+  });
+
+  it.each([
+    ['garbage', 'not-a-token'],
+    ['an expired token', jwt.sign({ _id: ID }, secret, { expiresIn: -10 })],
+    ['a token signed with another secret', jwt.sign({ _id: ID }, 'other-secret')],
+    ['an unsigned token', jwt.sign({ _id: ID }, '', { algorithm: 'none' })],
+    [
+      'a token signed with another algorithm',
+      jwt.sign({ _id: ID }, secret, { algorithm: 'HS512' }),
+    ],
+    ['a payload without _id', jwt.sign({ name: 'dana' }, secret)],
+    ['an _id that is not a string', jwt.sign({ _id: { $ne: null } }, secret)],
+    ['an _id that is not an ObjectId', jwt.sign({ _id: 'dana' }, secret)],
+    ['a payload that is only text', jwt.sign(ID, secret)],
+  ])('refuses %s', (_name, token) => {
+    expect(authService.verifyAccessToken(token)).toBeNull();
+  });
+});

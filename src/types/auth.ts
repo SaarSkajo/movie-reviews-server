@@ -8,6 +8,18 @@ export interface PublicUser {
   role: UserRole;
 }
 
+// What an access token carries. A JWT is encoded, not encrypted, so nothing private goes in it.
+export interface TokenPayload {
+  _id: string;
+}
+
+// authMiddleware sets req.user. It stays optional because public routes don't have it.
+declare module 'express-serve-static-core' {
+  interface Request {
+    user?: PublicUser;
+  }
+}
+
 export interface LoginInput {
   email: string;
   password: string;
