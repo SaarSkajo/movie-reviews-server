@@ -3,9 +3,10 @@ import mongoose from 'mongoose';
 import request, { type Response } from 'supertest';
 import { User } from '../models/userModel';
 import { initApp } from '../server';
+import { registerAndLogin } from './helpers/authHelper';
 
 // API contract: docs/features/009-auth.md, section 2.
-// The "with a database" group needs MongoDB, and initApp() connecting to it (#8).
+// Needs MongoDB: initApp() connects to it.
 
 const PASSWORD = 'S3cret-pass';
 
@@ -39,6 +40,8 @@ const login = (body: object): Promise<Response> =>
 
 beforeAll(async () => {
   app = await initApp();
+  // These tests delete all users, so never run them on the development database.
+  if (!mongoose.connection.name.endsWith('-test')) throw new Error('Not a test database');
 });
 
 afterAll(async () => {
@@ -208,6 +211,19 @@ describe('with a database', () => {
       const second = await login({ email: user.email, password: user.password });
       const stored = await User.findOne({ email: user.email }).select('+refreshTokens').lean();
       expect(stored?.refreshTokens).toEqual([first.body.refreshToken, second.body.refreshToken]);
+    });
+  });
+
+  describe('registerAndLogin helper', () => {
+    it('logs in a different new user on every call', async () => {
+      const first = await registerAndLogin(app);
+      const second = await registerAndLogin(app);
+      expect(first).toEqual({
+        accessToken: expect.any(String) as string,
+        refreshToken: expect.any(String) as string,
+        user: expect.objectContaining({ role: 'user' }) as object,
+      });
+      expect(first.user._id).not.toBe(second.user._id);
     });
   });
 });

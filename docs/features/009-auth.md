@@ -82,7 +82,10 @@ A `role` in the register body is ignored: the new user is always `user`.
 
 ## 3. Architecture (top-down)
 
-- **`src/server.ts`**: one line, `app.use('/auth', authRouter)`.
+- **`src/server.ts`**: `app.use('/auth', authRouter)`, and `errorHandler` after all the routers.
+- **`middlewares/errorHandler.ts`** (added after the review): malformed JSON → 400 `{ "message": "Malformed JSON" }`, other
+  client errors found by Express keep their 4xx status, anything else → generic 500. It never logs the request body.
+  It covers `/movies` too. A1.11 moves the controllers' error handling into it.
 - **`routes/authRoutes.ts`**: `/register`, `/login` → controller; `/me` → `authMiddleware` → controller.
 - **`middlewares/authMiddleware.ts`**:
   1. Take the token after the space in `Authorization` (`JWT` or `Bearer`). None → 401.
@@ -136,23 +139,24 @@ A `role` in the register body is ignored: the new user is always `user`.
 
 **E2E: `src/tests/auth.e2e.test.ts`** (real test DB; `await User.init()` in `beforeAll` so the unique indexes exist)
 
-- [ ] Register: 201 and the exact body; email lowercased; password stored as a hash; `role: "admin"` in the body ignored
-- [ ] Register 400: each field missing, not a string or invalid; `@deleted.invalid`; password of 7 characters, over 72 bytes, or missing a capital letter, digit or symbol; no body
-- [ ] Register 409: duplicate email and username, including different letter case
-- [ ] Login: 200 with both tokens and the user; refresh token saved in the DB; two quick logins give different refresh tokens
-- [ ] Login 400 for a missing or object value; the same 401 body for a wrong email and a wrong password
+- [x] Register: 201 and the exact body; email lowercased; password stored as a hash; `role: "admin"` in the body ignored
+- [x] Register 400: each field missing, not a string or invalid; `@deleted.invalid`; password of 7 characters, over 72 bytes, or missing a capital letter, digit or symbol; no body
+- [x] Register 409: duplicate email and username, including different letter case
+- [x] Login: 200 with both tokens and the user; refresh token saved in the DB; two quick logins give different refresh tokens
+- [x] Login 400 for a missing or object value; the same 401 body for a wrong email and a wrong password
 - [ ] `/me`: 200 with `JWT` and with `Bearer`; 401 with no token; 403 for a garbage, expired or refresh token
 - [ ] `/me`: 401 when the user is removed, and when `deletedAt` is set
 - [ ] No response contains `password`, `refreshTokens`, `deletedAt` or `__v`
 
 **Unit and integration, per layer**
 
-- [ ] Controller (mock: `authService`): error → status mapping; unexpected error → generic 500
+- [x] Controller (mock: `authService`): error → status mapping; unexpected error → generic 500
 - [ ] Middleware (mocks: `authService`, `userService`): header parsing, 401 vs 403, sets `req.user`, calls `next` once
 - [ ] `authService` (mocks: `User`, `bcrypt`; `jsonwebtoken` is real, so real tokens are checked): hashes before saving, 11000 → duplicate error, compare on
       unknown email, payload guard, `ensureAdmin` (creates / does nothing / refuses to promote)
-- [ ] Validation helpers and `authConfig`: limits, multi-byte passwords, bad durations, equal secrets
-- [ ] `User` model (test DB): both unique indexes, hidden fields, validators skipped once `deletedAt` is set
+- [x] `errorHandler`: malformed JSON on `/auth` and `/movies`, other client errors, generic 500, the body is never logged
+- [x] Validation helpers and `authConfig`: limits, multi-byte passwords, bad durations, equal secrets
+- [x] `User` model (test DB): both unique indexes, hidden fields, validators skipped once `deletedAt` is set
 
 **Helper:** `src/tests/helpers/authHelper.ts` with `registerAndLogin()`, for Shir's and Noa's tests too. A new file, so no
 conflict with Shir's helpers. Expired tokens are signed as already expired, so no test has to sleep.
@@ -165,7 +169,7 @@ Not applicable: no AI in this feature.
 
 ### Risks
 
-- **Blocked by #8.** `initApp()` doesn't connect to MongoDB yet. Working top-down, E2E RED, controller, middleware and
+- **Blocked by #8 (resolved: merged).** `initApp()` didn't connect to MongoDB yet. Working top-down, E2E RED, controller, middleware and
   service (mocked) can be done first. The model tests and E2E GREEN need #8 merged into the branch. I won't build a second
   DB connection.
 - **`src/server.ts` and `config/`** are also touched by A1.2. We keep to one line and a separate `authConfig.ts`.
@@ -194,9 +198,10 @@ Not applicable: no AI in this feature.
 **First PR**
 
 - [x] E2E RED (register, login)
-- [ ] Layers GREEN: controller ☑ service ☑ model ◐ (written; its database tests can't run until #8)
-- [ ] `requests.rest`, Swagger (if A1.5 is merged)
-- [ ] E2E GREEN, `npm run check` passes
+- [x] Layers GREEN: controller ☑ service ☑ model ☑
+- [x] `registerAndLogin()` helper
+- [x] `requests.rest` (Swagger: follow-up on #11, A1.5 isn't merged yet)
+- [x] E2E GREEN, `npm run check` passes
 - [ ] Review checklist passed (`/review-changes`)
 - [ ] PR merged, branch deleted
 
