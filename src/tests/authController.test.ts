@@ -1,5 +1,7 @@
 import express from 'express';
 import request from 'supertest';
+import * as authController from '../controllers/authController';
+import { errorHandler } from '../middlewares/errorHandler';
 import { authRouter } from '../routes/authRoutes';
 import * as authService from '../services/authService';
 import * as userService from '../services/userService';
@@ -134,6 +136,15 @@ describe('me', () => {
     const res = await request(app).get('/auth/me').set('Authorization', 'JWT the-token');
     expect(res.status).toBe(200);
     expect(res.body).toEqual(user);
+  });
+
+  it('returns a generic 500 on a route that is missing authMiddleware', async () => {
+    const unprotectedApp = express();
+    unprotectedApp.get('/me', authController.me);
+    unprotectedApp.use(errorHandler);
+    const res = await request(unprotectedApp).get('/me');
+    expect(res.status).toBe(500);
+    expect(res.body).toEqual({ message: 'Internal server error' });
   });
 
   it('is protected: returns 401 without a token', async () => {
