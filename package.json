@@ -16,6 +16,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "eval": "node --env-file=.env --require ts-node/register src/evaluation/runEval.ts",
+    "seed:admin": "node --env-file=.env --require ts-node/register src/scripts/seedAdmin.ts",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test"
   },
   "author": "",

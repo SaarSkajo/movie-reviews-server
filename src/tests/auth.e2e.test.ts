@@ -1,6 +1,8 @@
 import type { Express } from 'express';
+import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import request, { type Response } from 'supertest';
+import { authConfig } from '../config/authConfig';
 import { User } from '../models/userModel';
 import { initApp } from '../server';
 import { registerAndLogin } from './helpers/authHelper';
@@ -37,6 +39,12 @@ const login = (body: object): Promise<Response> =>
     .post('/auth/login')
     .send(body)
     .then((res) => res);
+
+const getMe = (authorization?: string): Promise<Response> => {
+  const req = request(app).get('/auth/me');
+  if (authorization !== undefined) req.set('Authorization', authorization);
+  return req.then((res) => res);
+};
 
 beforeAll(async () => {
   app = await initApp();
@@ -211,6 +219,67 @@ describe('with a database', () => {
       const second = await login({ email: user.email, password: user.password });
       const stored = await User.findOne({ email: user.email }).select('+refreshTokens').lean();
       expect(stored?.refreshTokens).toEqual([first.body.refreshToken, second.body.refreshToken]);
+    });
+  });
+
+  describe('GET /auth/me', () => {
+    it.each(['JWT', 'Bearer'])('returns 200 with only the public fields (%s)', async (scheme) => {
+      const { accessToken, user } = await registerAndLogin(app);
+      const res = await getMe(`${scheme} ${accessToken}`);
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        _id: user._id,
+        email: user.email,
+        username: user.username,
+        role: 'user',
+      });
+    });
+
+    it.each([
+      ['there is no Authorization header', undefined],
+      ['the header has a scheme but no token', 'JWT'],
+    ])('returns 401 when %s', async (_name, header) => {
+      const res = await getMe(header);
+      expect(res.status).toBe(401);
+      expect(res.body).toEqual({ message: 'Missing access token' });
+    });
+
+    it('returns 403 for a garbage token', async () => {
+      const res = await getMe('JWT not-a-token');
+      expect(res.status).toBe(403);
+      expect(res.body).toEqual({ message: 'Invalid or expired token' });
+    });
+
+    it('returns 403 for an expired token', async () => {
+      const { user } = await registerAndLogin(app);
+      // Signed as already expired, so the test doesn't have to wait.
+      const expired = jwt.sign({ _id: user._id }, authConfig.accessTokenSecret, { expiresIn: -10 });
+      const res = await getMe(`JWT ${expired}`);
+      expect(res.status).toBe(403);
+      expect(res.body).toEqual({ message: 'Invalid or expired token' });
+    });
+
+    it('returns 403 for a refresh token', async () => {
+      const { refreshToken } = await registerAndLogin(app);
+      const res = await getMe(`JWT ${refreshToken}`);
+      expect(res.status).toBe(403);
+      expect(res.body).toEqual({ message: 'Invalid or expired token' });
+    });
+
+    it('returns 401 when the user no longer exists', async () => {
+      const { accessToken, user } = await registerAndLogin(app);
+      await User.deleteOne({ _id: user._id });
+      const res = await getMe(`JWT ${accessToken}`);
+      expect(res.status).toBe(401);
+      expect(res.body).toEqual({ message: 'User no longer exists' });
+    });
+
+    it('returns 401 when the user is soft-deleted', async () => {
+      const { accessToken, user } = await registerAndLogin(app);
+      await User.updateOne({ _id: user._id }, { deletedAt: new Date() });
+      const res = await getMe(`JWT ${accessToken}`);
+      expect(res.status).toBe(401);
+      expect(res.body).toEqual({ message: 'User no longer exists' });
     });
   });
 

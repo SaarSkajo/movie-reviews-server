@@ -3,7 +3,7 @@
 **Status:** Approved
 **Branches:** `feature/009-auth` (first part), `feature/009-auth-middleware` (second part, from `main` after the first is merged)
 **Issue:** #15
-**PRs:** (links once opened)
+**PRs:** #21 (first part), #26 (second part)
 
 ## Context
 
@@ -111,6 +111,8 @@ A `role` in the register body is ignored: the new user is always `user`.
 - **`types/userValidation.ts`**: shared field checks, used by the controller and the seed script. Zod replaces them later.
 - **`config/authConfig.ts`**: reads secrets and expirations once and turns `15m` / `3s` / `7d` into seconds. Startup fails if
   a value is missing or malformed, or if both secrets are equal.
+- **`config/seedAdminConfig.ts`**: checks the `SEED_ADMIN_*` values with the registration rules. Errors name the variable, never
+  its value. Read only by the seed script, so the server starts without them.
 - **`scripts/seedAdmin.ts`** + `npm run seed:admin` (same `node --env-file` pattern as `npm run eval`): connect →
   `ensureAdmin` → disconnect.
   - An active admin exists → do nothing.
@@ -144,19 +146,22 @@ A `role` in the register body is ignored: the new user is always `user`.
 - [x] Register 409: duplicate email and username, including different letter case
 - [x] Login: 200 with both tokens and the user; refresh token saved in the DB; two quick logins give different refresh tokens
 - [x] Login 400 for a missing or object value; the same 401 body for a wrong email and a wrong password
-- [ ] `/me`: 200 with `JWT` and with `Bearer`; 401 with no token; 403 for a garbage, expired or refresh token
-- [ ] `/me`: 401 when the user is removed, and when `deletedAt` is set
-- [ ] No response contains `password`, `refreshTokens`, `deletedAt` or `__v`
+- [x] `/me`: 200 with `JWT` and with `Bearer`; 401 with no token; 403 for a garbage, expired or refresh token
+- [x] `/me`: 401 when the user is removed, and when `deletedAt` is set
+- [x] No response contains `password`, `refreshTokens`, `deletedAt` or `__v`
 
 **Unit and integration, per layer**
 
 - [x] Controller (mock: `authService`): error → status mapping; unexpected error → generic 500
-- [ ] Middleware (mocks: `authService`, `userService`): header parsing, 401 vs 403, sets `req.user`, calls `next` once
-- [ ] `authService` (mocks: `User`, `bcrypt`; `jsonwebtoken` is real, so real tokens are checked): hashes before saving, 11000 → duplicate error, compare on
+- [x] Middleware (mocks: `authService`, `userService`): header parsing, 401 vs 403, sets `req.user`, calls `next` once
+- [x] `authService` (mocks: `User`, `bcrypt`; `jsonwebtoken` is real, so real tokens are checked): hashes before saving, 11000 → duplicate error, compare on
       unknown email, payload guard, `ensureAdmin` (creates / does nothing / refuses to promote)
 - [x] `errorHandler`: malformed JSON on `/auth` and `/movies`, other client errors, generic 500, the body is never logged
 - [x] Validation helpers and `authConfig`: limits, multi-byte passwords, bad durations, equal secrets
 - [x] `User` model (test DB): both unique indexes, hidden fields, validators skipped once `deletedAt` is set
+
+**Test database guard** (added after the review): `src/tests/helpers/assertTestDatabase.ts`, called by `setupEnv.ts`. It stops every
+test file unless the database name ends with `-test`. The checks inside the suites stay as a second layer.
 
 **Helper:** `src/tests/helpers/authHelper.ts` with `registerAndLogin()`, for Shir's and Noa's tests too. A new file, so no
 conflict with Shir's helpers. Expired tokens are signed as already expired, so no test has to sleep.
@@ -202,15 +207,15 @@ Not applicable: no AI in this feature.
 - [x] `registerAndLogin()` helper
 - [x] `requests.rest` (Swagger: follow-up on #11, A1.5 isn't merged yet)
 - [x] E2E GREEN, `npm run check` passes
-- [ ] Review checklist passed (`/review-changes`)
-- [ ] PR merged, branch deleted
+- [x] Review checklist passed (`/review-changes`)
+- [x] PR merged, branch deleted
 
 **Second PR**
 
-- [ ] E2E RED (`/auth/me`)
-- [ ] Layers GREEN: middleware ☐ controller ☐ service ☐
-- [ ] Seed script, `.env.example`, `requests.rest`, Swagger
-- [ ] E2E GREEN, `npm run check` passes
-- [ ] Review checklist passed (`/review-changes`)
-- [ ] Roadmap: A1.9 ticked, marker moved to A1.10
+- [x] E2E RED (`/auth/me`)
+- [x] Layers GREEN: middleware ☑ controller ☑ service ☑
+- [x] Seed script, `.env.example`, `requests.rest` (Swagger: follow-up on #11, A1.5 isn't merged yet)
+- [x] E2E GREEN, `npm run check` passes
+- [x] Review checklist passed (`/review-changes`)
+- [x] Roadmap: A1.9 ticked, marker moved to A1.10
 - [ ] PR merged, branch deleted

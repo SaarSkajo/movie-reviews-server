@@ -30,9 +30,10 @@ const registerInput = { email: 'dana@example.com', username: 'dana', password: '
 const loginInput = { email: 'dana@example.com', password: ' S3cret-pass ' };
 
 const collation = jest.fn();
-const givenTaken = (taken: { email?: boolean; username?: boolean }): void => {
+const givenTaken = (taken: { email?: boolean; username?: boolean; admin?: boolean }): void => {
   userMock.exists.mockImplementation((filter: object) => {
-    const found = 'email' in filter ? taken.email : taken.username;
+    const user = 'email' in filter ? taken.email : taken.username;
+    const found = 'role' in filter ? taken.admin : user;
     const result = Promise.resolve(found === true ? { _id: ID } : null);
     return Object.assign(result, { collation: collation.mockReturnValue(result) });
   });
@@ -165,4 +166,70 @@ describe('login', () => {
       authService.InvalidCredentialsError,
     );
   });
+});
+
+describe('verifyAccessToken', () => {
+  const secret = process.env.ACCESS_TOKEN_SECRET ?? '';
+
+  it('returns the payload of a token from login', async () => {
+    const { accessToken } = await authService.login(loginInput);
+    expect(authService.verifyAccessToken(accessToken)).toEqual({ _id: ID });
+  });
+
+  it('refuses a refresh token', async () => {
+    const { refreshToken } = await authService.login(loginInput);
+    expect(authService.verifyAccessToken(refreshToken)).toBeNull();
+  });
+
+  it.each([
+    ['garbage', 'not-a-token'],
+    ['an expired token', jwt.sign({ _id: ID }, secret, { expiresIn: -10 })],
+    ['a token signed with another secret', jwt.sign({ _id: ID }, 'other-secret')],
+    ['an unsigned token', jwt.sign({ _id: ID }, '', { algorithm: 'none' })],
+    [
+      'a token signed with another algorithm',
+      jwt.sign({ _id: ID }, secret, { algorithm: 'HS512' }),
+    ],
+    ['a payload without _id', jwt.sign({ name: 'dana' }, secret)],
+    ['an _id that is not a string', jwt.sign({ _id: { $ne: null } }, secret)],
+    ['an _id that is not an ObjectId', jwt.sign({ _id: 'dana' }, secret)],
+    ['a payload that is only text', jwt.sign(ID, secret)],
+  ])('refuses %s', (_name, token) => {
+    expect(authService.verifyAccessToken(token)).toBeNull();
+  });
+});
+
+describe('ensureAdmin', () => {
+  it('creates an admin with a hashed password when there is none', async () => {
+    await expect(authService.ensureAdmin(registerInput)).resolves.toBe('created');
+    expect(userMock.create).toHaveBeenCalledWith({
+      email: 'dana@example.com',
+      username: 'dana',
+      password: 'new-hash',
+      role: 'admin',
+    });
+  });
+
+  it('does nothing when an active admin exists', async () => {
+    givenTaken({ admin: true });
+    await expect(authService.ensureAdmin(registerInput)).resolves.toBe('exists');
+    expect(userMock.exists).toHaveBeenCalledWith({
+      role: 'admin',
+      deletedAt: { $exists: false },
+    });
+    expect(userMock.create).not.toHaveBeenCalled();
+  });
+
+  it.each(['email', 'username'] as const)(
+    'refuses to promote a normal user with the same %s',
+    async (field) => {
+      givenTaken({ [field]: true });
+      await expect(authService.ensureAdmin(registerInput)).rejects.toMatchObject({
+        name: 'DuplicateUserError',
+        field,
+      });
+      expect(userMock.create).not.toHaveBeenCalled();
+      expect(userMock.updateOne).not.toHaveBeenCalled();
+    },
+  );
 });
