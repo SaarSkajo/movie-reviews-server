@@ -209,8 +209,8 @@ Not applicable: no AI in this feature.
 
 - [x] E2E RED (`/auth/me`)
 - [x] Layers GREEN: middleware ☑ controller ☑ service ☑
-- [ ] Seed script, `.env.example`, `requests.rest`, Swagger
-- [ ] E2E GREEN, `npm run check` passes
+- [x] Seed script, `.env.example`, `requests.rest` (Swagger: follow-up on #11, A1.5 isn't merged yet)
+- [x] E2E GREEN, `npm run check` passes
 - [ ] Review checklist passed (`/review-changes`)
 - [ ] Roadmap: A1.9 ticked, marker moved to A1.10
 - [ ] PR merged, branch deleted

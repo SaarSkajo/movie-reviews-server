@@ -58,3 +58,10 @@ Content-Type: application/json
   "email": "dana@example.com",
   "password": "wrong-pass"
 }
+
+### Who am I? Paste the accessToken from "Log in" (it expires after JWT_TOKEN_EXPIRATION, then: 403)
+GET http://localhost:3000/auth/me
+Authorization: JWT PASTE_ACCESS_TOKEN_HERE
+
+### Who am I, without a token (401)
+GET http://localhost:3000/auth/me
