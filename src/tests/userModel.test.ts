@@ -1,4 +1,5 @@
 import { User } from '../models/userModel';
+import { emailOfLength } from './helpers/authHelper';
 
 // No database needed: validate() runs in memory. Tests that need one are in userModel.db.test.ts.
 
@@ -29,12 +30,17 @@ describe('User model', () => {
     expect(user.username).toBe('Dana');
   });
 
+  it('accepts an email of 254 characters', async () => {
+    await expect(invalidFields({ ...valid, email: emailOfLength(254) })).resolves.toEqual([]);
+  });
+
   it.each(['email', 'username', 'password'])('requires %s', async (field) => {
     await expect(invalidFields({ ...valid, [field]: undefined })).resolves.toEqual([field]);
   });
 
   it.each([
     ['malformed email', { email: 'not-an-email' }, 'email'],
+    ['email of 255 characters', { email: emailOfLength(255) }, 'email'],
     ['username of 2 characters', { username: 'ab' }, 'username'],
     ['username of 31 characters', { username: 'a'.repeat(31) }, 'username'],
     ['username with a space', { username: 'da na' }, 'username'],

@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import { dbConfig } from '../config/dbConfig';
 import { User } from '../models/userModel';
 import { seedAdmin } from '../scripts/seedAdmin';
+import { emailOfLength } from './helpers/authHelper';
 
 // Needs MongoDB. seedAdmin opens and closes its own connection, so the tests reconnect to look at the result.
 
@@ -73,6 +74,7 @@ it('refuses to promote a normal user, and still disconnects', async () => {
 
 it.each([
   ['a missing value', { SEED_ADMIN_USERNAME: undefined }, 'SEED_ADMIN_USERNAME'],
+  ['an email of 255 characters', { SEED_ADMIN_EMAIL: emailOfLength(255) }, 'SEED_ADMIN_EMAIL'],
   ['a weak password', { SEED_ADMIN_PASSWORD: 'weak-value' }, 'SEED_ADMIN_PASSWORD'],
 ])('rejects %s, naming the variable but not its value', async (_name, change, variable) => {
   await mongoose.disconnect();

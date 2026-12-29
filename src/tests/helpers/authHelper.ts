@@ -3,6 +3,9 @@ import type { Express } from 'express';
 import request from 'supertest';
 import type { LoginResult } from '../../types/auth';
 
+// A valid email of exactly this many characters, for testing the length limit.
+export const emailOfLength = (length: number): string => '@example.com'.padStart(length, 'a');
+
 // Creates a new user through the API and logs in, for tests of protected routes:
 //   const { accessToken, user } = await registerAndLogin(app);
 //   request(app).post('/movies').set('Authorization', `JWT ${accessToken}`)

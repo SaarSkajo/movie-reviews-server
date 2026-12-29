@@ -5,7 +5,7 @@ import request, { type Response } from 'supertest';
 import { authConfig } from '../config/authConfig';
 import { User } from '../models/userModel';
 import { initApp } from '../server';
-import { registerAndLogin } from './helpers/authHelper';
+import { emailOfLength, registerAndLogin } from './helpers/authHelper';
 
 // API contract: docs/features/009-auth.md, section 2.
 // Needs MongoDB: initApp() connects to it.
@@ -61,6 +61,7 @@ describe('invalid input', () => {
     it.each([
       ['missing email', { email: undefined }, 'email'],
       ['malformed email', { email: 'not-an-email' }, 'email'],
+      ['email of 255 characters', { email: emailOfLength(255) }, 'email'],
       ['reserved email domain', { email: 'x@deleted.invalid' }, 'email'],
       ['missing username', { username: undefined }, 'username'],
       ['username with a space', { username: 'da na' }, 'username'],
@@ -128,6 +129,13 @@ describe('with a database', () => {
       });
       expect(res.status).toBe(201);
       expect(res.body).toMatchObject({ email: user.email, username: user.username });
+    });
+
+    it('accepts an email of 254 characters, not counting the spaces around it', async () => {
+      const email = emailOfLength(254);
+      const res = await register({ ...newUser(), email: `  ${email}  ` });
+      expect(res.status).toBe(201);
+      expect(res.body).toMatchObject({ email });
     });
 
     it('ignores a role in the body', async () => {
