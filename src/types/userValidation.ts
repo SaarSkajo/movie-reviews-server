@@ -6,13 +6,15 @@ export type FieldErrors = Record<string, string>;
 export type ValidationResult<T> = { ok: true; value: T } | { ok: false; details: FieldErrors };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
+const EMAIL_MAX_CHARACTERS = 254;
 const RESERVED_EMAIL_DOMAIN = '@deleted.invalid'; // used for soft-deleted users
 const USERNAME_PATTERN = /^[A-Za-z0-9_-]{3,30}$/;
 const PASSWORD_MIN_CHARACTERS = 8;
 export const PASSWORD_MAX_BYTES = 72; // bcrypt ignores everything after this
 
 // Shared with the User model, so both layers apply the same rules.
-export const isValidEmail = (email: string): boolean => EMAIL_PATTERN.test(email);
+export const isValidEmail = (email: string): boolean =>
+  email.length <= EMAIL_MAX_CHARACTERS && EMAIL_PATTERN.test(email);
 export const isValidUsername = (username: string): boolean => USERNAME_PATTERN.test(username);
 
 // Anything that isn't a string becomes '', so objects like { $ne: null } never reach a query.
@@ -40,7 +42,7 @@ export const validateRegister = (body: unknown): ValidationResult<RegisterInput>
   const details: FieldErrors = {};
 
   if (!isValidEmail(email) || email.endsWith(RESERVED_EMAIL_DOMAIN)) {
-    details.email = 'Must be a valid email address';
+    details.email = `Must be a valid email address, up to ${String(EMAIL_MAX_CHARACTERS)} characters`;
   }
   if (!isValidUsername(username)) {
     details.username = 'Must be 3-30 characters: letters, digits, _ and -';
