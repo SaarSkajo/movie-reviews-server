@@ -240,7 +240,7 @@ The `email`, `username` and `password` validators, including `required`, apply o
 - **Why 403:** we follow the lecture. The common alternative is 401 for invalid or expired tokens. The `message` tells a bad
   token apart from "not allowed", so a client knows when to refresh.
 - A refresh token is replaced on every use, and carries a random `jti` so that no two are identical.
-- Refresh and logout: a missing token → 400; an invalid, expired or reused token → 403. Reuse revokes **all** of that user's
+- Refresh and logout: a missing token → 400; an invalid, expired or reused token, or one of a deleted user → 403. Reuse revokes **all** of that user's
   tokens. That needs a valid signature, because otherwise we don't know whose token it is.
 - Login uses email + password. A wrong email and a wrong password return the same error.
 

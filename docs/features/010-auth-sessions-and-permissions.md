@@ -168,8 +168,8 @@ Access tokens live 3 seconds in tests, so each test logs in for itself instead o
 
 ### PR 1
 
-- [ ] **E2E (`auth.e2e.test.ts`)**
-  - [ ] Register: 254-character email → 201, 255 → 400, 254 plus surrounding spaces → 201
+- [ ] **E2E** (register: `auth.e2e.test.ts`; refresh and logout: `authSessions.e2e.test.ts`)
+  - [x] Register: 254-character email → 201, 255 → 400, 254 plus surrounding spaces → 201
   - [ ] Refresh: 200 with exactly two new tokens; the new access token works on `/auth/me`; the new refresh token works too
   - [ ] Real expiry, as in the lecture: wait until the access token expires → 403 → refresh → 200
   - [ ] Reuse: old token → 403, and then the newest token and another device's token → 403 as well
@@ -251,7 +251,7 @@ Not applicable: no AI in this feature.
 **PR 1**
 
 - [x] Email limit: tests RED → GREEN, 000 updated
-- [ ] E2E RED (refresh, logout)
+- [x] E2E RED (refresh, logout)
 - [ ] Layers GREEN: controller ☐ service ☐
 - [ ] `requests.rest`, Swagger or a comment on #11
 - [ ] `npm run check` and `/review-changes` passed
