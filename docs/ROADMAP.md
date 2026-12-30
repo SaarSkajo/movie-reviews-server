@@ -59,11 +59,11 @@ Decisions for the open points are recorded in `docs/features/000-assignment-1-de
 - [x] A1.1 (L01 A) Movies REST skeleton: route → controller, in-memory, `requests.rest`
 - [x] A1.2 (L01 B) MongoDB + Mongoose: connect in `initApp()`, `Movie` model, controller uses the model
 - [x] A1.3 (L01 C) Generic `BaseController<T>`; Movies built on it
-- [ ] A1.4 (L02 B) Jest + supertest test setup (test DB, `beforeAll`/`afterAll`); Movies API tests, TDD from here on ← CURRENT (Shir)
+- [x] A1.4 (L02 B) Jest + supertest test setup (test DB, `beforeAll`/`afterAll`); Movies API tests, TDD from here on
 - [ ] A1.5 Swagger/OpenAPI setup (`/api-docs`) + document the Movies routes. From here on, every step documents its own routes ← CURRENT (Noa)
 - [ ] A1.6 Reviews: model (movie ref, user ref, rating, text), CRUD, list the reviews of a movie
 - [ ] A1.7 Movie details: review count + average rating (aggregation in a service, with unit tests)
-- [ ] A1.8 Movie search (e.g. title/genre/director/actor/year via query params) + validation
+- [ ] A1.8 Movie search (e.g. title/genre/director/actor/year via query params) + validation ← CURRENT (Shir)
 - [x] A1.9 (L02 A) Auth: `User` model, register/login (bcrypt + JWT), `authMiddleware`
 - [ ] A1.10 (L02 A) Refresh-token rotation + logout; protect write routes; ownership checks; admin-only `GET /users` + `DELETE /users/:id` (soft delete); update all tests ← CURRENT (Saar)
 - [ ] A1.11 Hardening: central error handler, validation everywhere, coverage report, README
