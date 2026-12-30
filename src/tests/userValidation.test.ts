@@ -1,4 +1,4 @@
-import { validateLogin, validateRegister } from '../types/userValidation';
+import { validateLogin, validateRefreshToken, validateRegister } from '../types/userValidation';
 import { emailOfLength } from './helpers/authHelper';
 
 const valid = { email: 'dana@example.com', username: 'dana', password: 'S3cret-pass' };
@@ -118,4 +118,20 @@ describe('validateLogin', () => {
       details: { [field]: expect.any(String) as string },
     });
   });
+});
+
+describe('validateRefreshToken', () => {
+  it('returns the token exactly as sent', () => {
+    expect(validateRefreshToken({ refreshToken: 'a.b.c' })).toEqual({ ok: true, value: 'a.b.c' });
+  });
+
+  it.each([[undefined], [null], [{}], [{ refreshToken: '' }], [{ refreshToken: { $ne: null } }]])(
+    'rejects body %j',
+    (body) => {
+      expect(validateRefreshToken(body)).toEqual({
+        ok: false,
+        details: { refreshToken: 'Required' },
+      });
+    },
+  );
 });

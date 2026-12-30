@@ -29,8 +29,11 @@ export interface RegisterInput extends LoginInput {
   username: string;
 }
 
-export interface LoginResult {
+export interface TokenPair {
   accessToken: string;
   refreshToken: string;
+}
+
+export interface LoginResult extends TokenPair {
   user: PublicUser;
 }

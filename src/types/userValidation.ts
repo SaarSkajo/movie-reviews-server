@@ -67,3 +67,8 @@ export const validateLogin = (body: unknown): ValidationResult<LoginInput> => {
 
   return toResult({ email, password }, details);
 };
+
+export const validateRefreshToken = (body: unknown): ValidationResult<string> => {
+  const refreshToken = readString(body, 'refreshToken');
+  return toResult(refreshToken, refreshToken === '' ? { refreshToken: 'Required' } : {});
+};

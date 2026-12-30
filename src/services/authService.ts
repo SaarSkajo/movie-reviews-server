@@ -9,6 +9,7 @@ import type {
   LoginResult,
   PublicUser,
   RegisterInput,
+  TokenPair,
   TokenPayload,
   UserRole,
 } from '../types/auth';
@@ -32,6 +33,14 @@ export class InvalidCredentialsError extends Error {
   constructor() {
     super('Invalid credentials');
     this.name = 'InvalidCredentialsError';
+  }
+}
+
+// The refresh token is invalid, expired, already used, or belongs to a deleted user.
+export class InvalidRefreshTokenError extends Error {
+  constructor() {
+    super('Invalid refresh token');
+    this.name = 'InvalidRefreshTokenError';
   }
 }
 
@@ -134,3 +143,11 @@ export const login = async (input: LoginInput): Promise<LoginResult> => {
 
   return { accessToken, refreshToken, user: publicUser };
 };
+
+// Stub: implemented in the next commit.
+export const refresh = (_token: string): Promise<TokenPair> =>
+  Promise.reject(new Error('Not implemented'));
+
+// Stub: implemented in the next commit.
+export const logout = (_token: string): Promise<void> =>
+  Promise.reject(new Error('Not implemented'));
