@@ -252,7 +252,7 @@ Not applicable: no AI in this feature.
 
 - [x] Email limit: tests RED → GREEN, 000 updated
 - [x] E2E RED (refresh, logout)
-- [ ] Layers GREEN: controller ☐ service ☐
+- [x] Layers GREEN: controller ☑ service ☑
 - [ ] `requests.rest`, Swagger or a comment on #11
 - [ ] `npm run check` and `/review-changes` passed
 - [ ] Approved by every current collaborator, merged, branch deleted

@@ -168,6 +168,91 @@ describe('login', () => {
   });
 });
 
+// Tokens that authService itself would accept, or not.
+const refreshSecret = process.env.REFRESH_TOKEN_SECRET ?? '';
+const signRefresh = (jwtid: string, expiresIn = 60): string =>
+  jwt.sign({ _id: ID }, refreshSecret, { jwtid, expiresIn });
+const activeUser = { _id: ID, deletedAt: { $exists: false } };
+const clearAllTokens = [activeUser, { $set: { refreshTokens: [] } }];
+
+const badRefreshTokens: [string, string][] = [
+  ['garbage', 'not-a-token'],
+  ['an expired token', signRefresh('old', -10)],
+  ['an access token', jwt.sign({ _id: ID }, process.env.ACCESS_TOKEN_SECRET ?? '')],
+  ['a payload without _id', jwt.sign({ name: 'dana' }, refreshSecret)],
+];
+
+describe('refresh', () => {
+  const token = signRefresh('phone');
+  const otherDevice = signRefresh('laptop');
+
+  beforeEach(() => {
+    givenStoredUser({ _id: storedUser._id, refreshTokens: [token, otherDevice] });
+  });
+
+  it('returns a new pair, and replaces the old token only if it is still stored', async () => {
+    const pair = await authService.refresh(token);
+    expect(authService.verifyAccessToken(pair.accessToken)).toEqual({ _id: ID });
+    expect(jwt.verify(pair.refreshToken, refreshSecret)).toMatchObject({ _id: ID });
+    expect(pair.refreshToken).not.toBe(token);
+    // One update both checks and replaces, so two requests can't both succeed.
+    expect(userMock.updateOne.mock.calls).toEqual([
+      [{ ...activeUser, refreshTokens: token }, { $set: { 'refreshTokens.$': pair.refreshToken } }],
+    ]);
+  });
+
+  it('first removes stored tokens that have expired', async () => {
+    const expired = signRefresh('tablet', -10);
+    givenStoredUser({ _id: storedUser._id, refreshTokens: [expired, token] });
+    await authService.refresh(token);
+    expect(userMock.updateOne).toHaveBeenCalledTimes(2);
+    expect(userMock.updateOne).toHaveBeenNthCalledWith(1, activeUser, {
+      $pull: { refreshTokens: { $in: [expired] } },
+    });
+  });
+
+  it('removes all tokens when the token was already used', async () => {
+    userMock.updateOne.mockResolvedValue({ matchedCount: 0 });
+    await expect(authService.refresh(token)).rejects.toThrow(authService.InvalidRefreshTokenError);
+    expect(userMock.updateOne).toHaveBeenLastCalledWith(...clearAllTokens);
+  });
+
+  it('refuses the token of a deleted user, and changes nothing', async () => {
+    givenStoredUser(null);
+    await expect(authService.refresh(token)).rejects.toThrow(authService.InvalidRefreshTokenError);
+    expect(userMock.findOne).toHaveBeenCalledWith(activeUser);
+    expect(userMock.updateOne).not.toHaveBeenCalled();
+  });
+
+  it.each(badRefreshTokens)('refuses %s without using the database', async (_name, bad) => {
+    await expect(authService.refresh(bad)).rejects.toThrow(authService.InvalidRefreshTokenError);
+    expect(userMock.findOne).not.toHaveBeenCalled();
+    expect(userMock.updateOne).not.toHaveBeenCalled();
+  });
+});
+
+describe('logout', () => {
+  const token = signRefresh('phone');
+
+  it('removes only this token', async () => {
+    await expect(authService.logout(token)).resolves.toBeUndefined();
+    expect(userMock.updateOne.mock.calls).toEqual([
+      [{ ...activeUser, refreshTokens: token }, { $pull: { refreshTokens: token } }],
+    ]);
+  });
+
+  it('removes all tokens when the token was already used', async () => {
+    userMock.updateOne.mockResolvedValue({ matchedCount: 0 });
+    await expect(authService.logout(token)).rejects.toThrow(authService.InvalidRefreshTokenError);
+    expect(userMock.updateOne).toHaveBeenLastCalledWith(...clearAllTokens);
+  });
+
+  it.each(badRefreshTokens)('refuses %s without using the database', async (_name, bad) => {
+    await expect(authService.logout(bad)).rejects.toThrow(authService.InvalidRefreshTokenError);
+    expect(userMock.updateOne).not.toHaveBeenCalled();
+  });
+});
+
 describe('verifyAccessToken', () => {
   const secret = process.env.ACCESS_TOKEN_SECRET ?? '';
 
