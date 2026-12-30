@@ -1,8 +1,8 @@
 import express, { type Express, type Request, type Response } from 'express';
-import mongoose, { Schema, model } from 'mongoose';
+import { Schema, model } from 'mongoose';
 import request from 'supertest';
 import { BaseController } from '../controllers/baseController';
-import { initApp } from '../server';
+import { startTestApp, stopTestApp, UNKNOWN_ID } from './helpers/testApp';
 
 // A made-up model that isn't a movie, to prove that BaseController works with any model.
 interface IItem {
@@ -38,12 +38,10 @@ const appWith = (controller: BaseController<IItem>): Express => {
   return app;
 };
 
-const unknownId = '507f1f77bcf86cd799439011'; // a valid ObjectId that no item has
 const app = appWith(new BaseController(Item, 'Item', itemFields));
 
 beforeAll(async () => {
-  await initApp(); // connects to MongoDB and creates the indexes
-  if (!mongoose.connection.name.endsWith('-test')) throw new Error('Not a test database');
+  await startTestApp(); // connects to MongoDB and creates the indexes
 });
 
 beforeEach(async () => {
@@ -52,7 +50,7 @@ beforeEach(async () => {
 
 afterAll(async () => {
   await Item.collection.drop();
-  await mongoose.connection.close();
+  await stopTestApp();
 });
 
 const createItem = async (name = 'box'): Promise<string> =>
@@ -111,7 +109,7 @@ describe('BaseController errors', () => {
     expect(malformed.status).toBe(400);
     expect(malformed.body).toEqual({ message: 'Invalid item id' });
 
-    const unknown = await request(app)[method](`/items/${unknownId}`).send({ size: 5 });
+    const unknown = await request(app)[method](`/items/${UNKNOWN_ID}`).send({ size: 5 });
     expect(unknown.status).toBe(404);
     expect(unknown.body).toEqual({ message: 'Item not found' });
   });
