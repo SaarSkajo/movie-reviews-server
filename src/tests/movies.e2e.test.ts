@@ -1,17 +1,9 @@
 import type { Express } from 'express';
-import mongoose from 'mongoose';
 import request from 'supertest';
 import { Movie } from '../models/movieModel';
 import { initApp } from '../server';
-
-const validMovie = {
-  title: 'The Shawshank Redemption',
-  releaseYear: 1994,
-  genres: ['Drama'],
-  director: 'Frank Darabont',
-  actors: ['Tim Robbins', 'Morgan Freeman'],
-  description: 'A banker is sentenced to life in Shawshank prison.',
-};
+import { brokenRules, createMovie, validMovie } from './helpers/movieHelper';
+import { startTestApp, stopTestApp, UNKNOWN_ID } from './helpers/testApp';
 
 // What the server adds. toEqual also fails on extra fields, so this checks that __v is hidden.
 const serverFields = {
@@ -20,49 +12,18 @@ const serverFields = {
   updatedAt: expect.any(String) as string,
 };
 
-const unknownId = '507f1f77bcf86cd799439011'; // a valid ObjectId that no movie has
-
-// Each case breaks exactly one rule.
-const brokenRules: [string, string, object][] = [
-  ['an empty title', 'title', { title: '   ' }],
-  ['a title over 200 characters', 'title', { title: 'a'.repeat(201) }],
-  ['a year before 1888', 'releaseYear', { releaseYear: 1887 }],
-  ['a year too far ahead', 'releaseYear', { releaseYear: new Date().getFullYear() + 6 }],
-  ['no genres', 'genres', { genres: [] }],
-  ['an unknown genre', 'genres', { genres: ['Drama', 'Cooking'] }],
-  ['a director over 100 characters', 'director', { director: 'a'.repeat(101) }],
-  ['only 1 actor', 'actors', { actors: ['Tim Robbins'] }],
-  ['51 actors', 'actors', { actors: Array.from({ length: 51 }, (_, i) => `Actor ${String(i)}`) }],
-  ['a repeated actor', 'actors', { actors: ['Tim Robbins', ' Tim Robbins '] }],
-  ['a repeated actor in a different letter case', 'actors', { actors: ['Al Pacino', 'AL PACINO'] }],
-  ['an actor over 100 characters', 'actors', { actors: ['Tim Robbins', 'a'.repeat(101)] }],
-  ['a description over 2000 characters', 'description', { description: 'a'.repeat(2001) }],
-];
-
 let app: Express;
 
 beforeAll(async () => {
-  app = await initApp();
-  // These tests delete all movies, so never run them on the development database.
-  if (!mongoose.connection.name.endsWith('-test')) throw new Error('Not a test database');
+  app = await startTestApp();
 });
 
+// Each test creates the movie it needs, so tests don't depend on each other.
 beforeEach(async () => {
   await Movie.deleteMany({});
 });
 
-afterAll(async () => {
-  await mongoose.connection.close();
-});
-
-// Each test creates the movie it needs, so tests don't depend on each other.
-const createMovie = async (change: object = {}): Promise<string> => {
-  const res = await request(app)
-    .post('/movies')
-    .send({ ...validMovie, ...change });
-  expect(res.status).toBe(201);
-  return String(res.body._id);
-};
+afterAll(stopTestApp);
 
 describe('initApp', () => {
   it('fails when the unique index cannot be created', async () => {
@@ -80,7 +41,7 @@ describe('POST /movies', () => {
   });
 
   it('saves the movie in the database', async () => {
-    const id = await createMovie();
+    const { _id: id } = await createMovie(app);
     await expect(Movie.findById(id).lean()).resolves.toMatchObject(validMovie);
   });
 
@@ -130,7 +91,7 @@ describe('POST /movies', () => {
   });
 
   it('returns 409 for the same title and year in a different letter case', async () => {
-    await createMovie();
+    await createMovie(app);
     const res = await request(app)
       .post('/movies')
       .send({ ...validMovie, title: validMovie.title.toUpperCase() });
@@ -138,9 +99,54 @@ describe('POST /movies', () => {
     expect(res.body).toEqual({ message: 'Movie already exists' });
   });
 
+  it('saves only one movie when several requests create it at the same moment', async () => {
+    const responses = await Promise.all(
+      Array.from({ length: 5 }, () => request(app).post('/movies').send(validMovie)),
+    );
+    expect(responses.map((res) => res.status).sort()).toEqual([201, 409, 409, 409, 409]);
+    await expect(Movie.countDocuments()).resolves.toBe(1);
+  });
+
   it('allows the same title in a different year', async () => {
-    await createMovie();
-    await createMovie({ releaseYear: 2020 });
+    await createMovie(app);
+    await createMovie(app, { releaseYear: 2020 });
+  });
+});
+
+describe('Fields that only the server sets', () => {
+  const forged = { _id: UNKNOWN_ID, createdAt: '2000-01-01', updatedAt: '2000-01-01' };
+
+  it('POST ignores them', async () => {
+    const res = await request(app)
+      .post('/movies')
+      .send({ ...validMovie, ...forged });
+    expect(res.status).toBe(201);
+    expect(res.body._id).not.toBe(UNKNOWN_ID);
+    expect(res.body.createdAt).not.toMatch(/^2000/);
+    expect(res.body.updatedAt).not.toMatch(/^2000/);
+  });
+
+  it('PUT ignores them', async () => {
+    const movie = await createMovie(app);
+    const res = await request(app)
+      .put(`/movies/${movie._id}`)
+      .send({ ...forged, title: 'Heat' });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ _id: movie._id, createdAt: movie.createdAt, title: 'Heat' });
+    expect(res.body.updatedAt).not.toMatch(/^2000/);
+  });
+
+  it('PUT changes updatedAt and keeps createdAt', async () => {
+    const { _id } = await createMovie(app);
+    const old = new Date('2020-01-01');
+    await Movie.updateOne(
+      { _id },
+      { createdAt: old, updatedAt: old },
+      { timestamps: false, overwriteImmutable: true },
+    );
+    const res = await request(app).put(`/movies/${_id}`).send({ title: 'Heat' });
+    expect(res.body.createdAt).toBe(old.toISOString());
+    expect(new Date(String(res.body.updatedAt)).getTime()).toBeGreaterThan(old.getTime());
   });
 });
 
@@ -152,7 +158,7 @@ describe('GET /movies', () => {
   });
 
   it('returns 200 with the saved movies', async () => {
-    const id = await createMovie();
+    const { _id: id } = await createMovie(app);
     const res = await request(app).get('/movies');
     expect(res.status).toBe(200);
     expect(res.body).toEqual([{ ...validMovie, ...serverFields, _id: id }]);
@@ -160,13 +166,20 @@ describe('GET /movies', () => {
 });
 
 describe('Unexpected error', () => {
-  it('returns 500 without internal details', async () => {
+  it.each([
+    ['reading', 'get', 'find'],
+    ['saving', 'post', 'save'],
+  ] as const)('returns 500 without internal details when %s fails', async (_name, method, step) => {
     const log = jest.spyOn(console, 'error').mockImplementation(() => undefined);
-    const find = jest.spyOn(Movie, 'find').mockImplementation(() => {
+    const fail = (): never => {
       throw new Error('secret detail');
-    });
-    const res = await request(app).get('/movies');
-    find.mockRestore();
+    };
+    const broken =
+      step === 'find'
+        ? jest.spyOn(Movie, 'find').mockImplementation(fail)
+        : jest.spyOn(Movie.prototype, 'save').mockImplementation(fail);
+    const res = await request(app)[method]('/movies').send(validMovie);
+    broken.mockRestore();
     log.mockRestore();
     expect(res.status).toBe(500);
     expect(res.body).toEqual({ message: 'Internal server error' });
@@ -175,7 +188,7 @@ describe('Unexpected error', () => {
 
 describe('GET /movies/:id', () => {
   it('returns 200 with the movie', async () => {
-    const id = await createMovie();
+    const { _id: id } = await createMovie(app);
     const res = await request(app).get(`/movies/${id}`);
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ ...validMovie, ...serverFields, _id: id });
@@ -184,7 +197,7 @@ describe('GET /movies/:id', () => {
 
 describe('PUT /movies/:id', () => {
   it('changes only the sent fields, also in the database', async () => {
-    const id = await createMovie();
+    const { _id: id } = await createMovie(app);
     const res = await request(app).put(`/movies/${id}`).send({ title: 'New title' });
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ ...validMovie, ...serverFields, _id: id, title: 'New title' });
@@ -195,13 +208,13 @@ describe('PUT /movies/:id', () => {
   });
 
   it('returns 400 when no editable field is sent', async () => {
-    const id = await createMovie();
+    const { _id: id } = await createMovie(app);
     const res = await request(app).put(`/movies/${id}`).send({});
     expect(res.status).toBe(400);
   });
 
   it('returns 400 when a sent field has the wrong type', async () => {
-    const id = await createMovie();
+    const { _id: id } = await createMovie(app);
     const res = await request(app).put(`/movies/${id}`).send({ actors: 'Tim Robbins' });
     expect(res.status).toBe(400);
   });
@@ -209,7 +222,7 @@ describe('PUT /movies/:id', () => {
   it.each(brokenRules)(
     'returns 400 for %s and keeps the saved movie',
     async (_name, field, change) => {
-      const id = await createMovie();
+      const { _id: id } = await createMovie(app);
       const res = await request(app).put(`/movies/${id}`).send(change);
       expect(res.status).toBe(400);
       expect(res.body).toHaveProperty(['details', field]);
@@ -219,14 +232,14 @@ describe('PUT /movies/:id', () => {
 
   it('checks the rules (400) before it looks for the movie (404)', async () => {
     const res = await request(app)
-      .put(`/movies/${unknownId}`)
+      .put(`/movies/${UNKNOWN_ID}`)
       .send({ actors: ['Tim Robbins'] });
     expect(res.status).toBe(400);
   });
 
   it('returns 409 when the change makes it the same as another movie', async () => {
-    await createMovie();
-    const id = await createMovie({ title: 'Heat' });
+    await createMovie(app);
+    const { _id: id } = await createMovie(app, { title: 'Heat' });
     const res = await request(app)
       .put(`/movies/${id}`)
       .send({ title: validMovie.title.toLowerCase() });
@@ -235,7 +248,7 @@ describe('PUT /movies/:id', () => {
   });
 
   it('allows changing only the letter case of its own title', async () => {
-    const id = await createMovie();
+    const { _id: id } = await createMovie(app);
     const res = await request(app)
       .put(`/movies/${id}`)
       .send({ title: validMovie.title.toUpperCase() });
@@ -245,7 +258,7 @@ describe('PUT /movies/:id', () => {
 
 describe('DELETE /movies/:id', () => {
   it('returns 204 and the movie is gone', async () => {
-    const id = await createMovie();
+    const { _id: id } = await createMovie(app);
     const res = await request(app).delete(`/movies/${id}`);
     expect(res.status).toBe(204);
     await expect(Movie.countDocuments()).resolves.toBe(0);
@@ -260,7 +273,7 @@ describe.each(['get', 'put', 'delete'] as const)('%s /movies/:id with a bad id',
   });
 
   it('returns 404 for a valid id that does not exist', async () => {
-    const res = await request(app)[method](`/movies/${unknownId}`).send({ title: 'New title' });
+    const res = await request(app)[method](`/movies/${UNKNOWN_ID}`).send({ title: 'New title' });
     expect(res.status).toBe(404);
     expect(res.body).toEqual({ message: 'Movie not found' });
   });
