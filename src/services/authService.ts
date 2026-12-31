@@ -168,8 +168,11 @@ export const refresh = async (token: string): Promise<TokenPair> => {
   const user = await User.findOne(activeUser(_id)).select('+refreshTokens').lean();
   if (!user) throw new InvalidRefreshTokenError();
 
-  // Before the exchange, so if this fails the client can still use its token.
-  const expired = user.refreshTokens.filter((stored) => !verifyRefreshToken(stored));
+  // Before the exchange, so if this fails the client can still use its token. That token is never cleaned up here:
+  // if it expired during this request, removing it would look like reuse and log out every device.
+  const expired = user.refreshTokens.filter(
+    (stored) => stored !== token && !verifyRefreshToken(stored),
+  );
   if (expired.length > 0) {
     await User.updateOne(activeUser(_id), { $pull: { refreshTokens: { $in: expired } } });
   }

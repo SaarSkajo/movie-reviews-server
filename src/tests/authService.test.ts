@@ -211,6 +211,29 @@ describe('refresh', () => {
     });
   });
 
+  it('does not treat a token that expires during the request as reused', async () => {
+    const later = Date.now() + 120_000; // the token lives 60 seconds
+    const clock = jest.spyOn(Date, 'now');
+    const user = { _id: storedUser._id, refreshTokens: [token] };
+    userMock.findOne.mockReturnValue({
+      select: () => ({
+        lean: () => {
+          clock.mockReturnValue(later); // it was valid when the request started
+          return Promise.resolve(user);
+        },
+      }),
+    });
+    try {
+      const { refreshToken } = await authService.refresh(token);
+      // Only the exchange: a cleanup that removed the token would log out every device.
+      expect(userMock.updateOne.mock.calls).toEqual([
+        [{ ...activeUser, refreshTokens: token }, { $set: { 'refreshTokens.$': refreshToken } }],
+      ]);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it('removes all tokens when the token was already used', async () => {
     userMock.updateOne.mockResolvedValue({ matchedCount: 0 });
     await expect(authService.refresh(token)).rejects.toThrow(authService.InvalidRefreshTokenError);
