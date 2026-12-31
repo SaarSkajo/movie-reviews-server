@@ -256,15 +256,15 @@ Not applicable: no AI in this feature.
 - [x] E2E RED (refresh, logout)
 - [x] Layers GREEN: controller ☑ service ☑
 - [x] `requests.rest`, Swagger or a comment on #11
-- [ ] `npm run check` and `/review-changes` passed
-- [ ] Approved by every current collaborator, merged, branch deleted
+- [x] `npm run check` and `/review-changes` passed
+- [x] Approved by every current collaborator, merged, branch deleted
 
 **PR 2**
 
 - [x] E2E RED (`/users`)
 - [x] Layers GREEN: middleware ☑ controller ☑ service ☑ database tests ☑
 - [x] `requests.rest`, Swagger or a comment on #11
-- [ ] `npm run check` and `/review-changes` passed
+- [x] `npm run check` and `/review-changes` passed
 - [ ] PR merged, branch deleted
 
 **PR 3**
