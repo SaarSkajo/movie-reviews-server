@@ -1,17 +1,14 @@
 import type { Express } from 'express';
-import mongoose from 'mongoose';
 import request from 'supertest';
-import { initApp } from '../server';
+import { startTestApp, stopTestApp } from './helpers/testApp';
 
 let app: Express;
 
 beforeAll(async () => {
-  app = await initApp();
+  app = await startTestApp();
 });
 
-afterAll(async () => {
-  await mongoose.connection.close();
-});
+afterAll(stopTestApp);
 
 describe('malformed JSON', () => {
   it.each(['/auth/register', '/auth/login', '/movies'])(
