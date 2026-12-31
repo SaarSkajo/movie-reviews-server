@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Express } from 'express';
 import request from 'supertest';
+import { User } from '../../models/userModel';
 import type { LoginResult } from '../../types/auth';
 
 // The password of every user that registerAndLogin creates.
@@ -23,4 +24,12 @@ export const registerAndLogin = async (app: Express): Promise<LoginResult> => {
     .expect(201);
   const res = await request(app).post('/auth/login').send(credentials).expect(200);
   return res.body as LoginResult;
+};
+
+// Same, but for an admin. Nobody can register as one, so the role is changed in the database.
+// The token works right away, because authMiddleware loads the role on every request.
+export const loginAsAdmin = async (app: Express): Promise<LoginResult> => {
+  const login = await registerAndLogin(app);
+  await User.updateOne({ _id: login.user._id }, { role: 'admin' });
+  return { ...login, user: { ...login.user, role: 'admin' } };
 };

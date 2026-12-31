@@ -259,7 +259,7 @@ Not applicable: no AI in this feature.
 
 **PR 2**
 
-- [ ] E2E RED (`/users`)
+- [x] E2E RED (`/users`)
 - [ ] Layers GREEN: middleware ☐ controller ☐ service ☐ database tests ☐
 - [ ] `requests.rest`, Swagger or a comment on #11
 - [ ] `npm run check` and `/review-changes` passed
