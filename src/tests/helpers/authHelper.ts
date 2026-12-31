@@ -3,12 +3,18 @@ import type { Express } from 'express';
 import request from 'supertest';
 import type { LoginResult } from '../../types/auth';
 
+// The password of every user that registerAndLogin creates.
+export const TEST_PASSWORD = 'S3cret-pass';
+
+// A valid email of exactly this many characters, for testing the length limit.
+export const emailOfLength = (length: number): string => '@example.com'.padStart(length, 'a');
+
 // Creates a new user through the API and logs in, for tests of protected routes:
 //   const { accessToken, user } = await registerAndLogin(app);
 //   request(app).post('/movies').set('Authorization', `JWT ${accessToken}`)
 export const registerAndLogin = async (app: Express): Promise<LoginResult> => {
   const username = `user-${randomUUID().slice(0, 13)}`;
-  const credentials = { email: `${username}@example.com`, password: 'S3cret-pass' };
+  const credentials = { email: `${username}@example.com`, password: TEST_PASSWORD };
 
   // expect() makes a failed setup stop here, not later in the test that needed the user.
   await request(app)

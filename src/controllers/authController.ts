@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import * as authService from '../services/authService';
-import { validateLogin, validateRegister } from '../types/userValidation';
+import { validateLogin, validateRefreshToken, validateRegister } from '../types/userValidation';
 
 const DUPLICATE_MESSAGES = {
   email: 'Email already exists',
@@ -44,6 +44,39 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     res.status(200).json(await authService.login(input.value));
   } catch (error) {
     sendError(res, error);
+  }
+};
+
+// Any other error goes on to errorHandler. It logs only the stack, because a database error can contain the token.
+const sendRefreshTokenError = (res: Response, error: unknown): void => {
+  if (!(error instanceof authService.InvalidRefreshTokenError)) throw error;
+  res.status(403).json({ message: 'Invalid or expired token' });
+};
+
+export const refreshToken = async (req: Request, res: Response): Promise<void> => {
+  const input = validateRefreshToken(req.body);
+  if (!input.ok) {
+    res.status(400).json({ message: 'Invalid input', details: input.details });
+    return;
+  }
+  try {
+    res.status(200).json(await authService.refresh(input.value));
+  } catch (error) {
+    sendRefreshTokenError(res, error);
+  }
+};
+
+export const logout = async (req: Request, res: Response): Promise<void> => {
+  const input = validateRefreshToken(req.body);
+  if (!input.ok) {
+    res.status(400).json({ message: 'Invalid input', details: input.details });
+    return;
+  }
+  try {
+    await authService.logout(input.value);
+    res.status(204).send();
+  } catch (error) {
+    sendRefreshTokenError(res, error);
   }
 };
 

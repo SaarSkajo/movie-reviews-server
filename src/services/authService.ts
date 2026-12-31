@@ -9,6 +9,7 @@ import type {
   LoginResult,
   PublicUser,
   RegisterInput,
+  TokenPair,
   TokenPayload,
   UserRole,
 } from '../types/auth';
@@ -32,6 +33,14 @@ export class InvalidCredentialsError extends Error {
   constructor() {
     super('Invalid credentials');
     this.name = 'InvalidCredentialsError';
+  }
+}
+
+// The refresh token is invalid, expired, already used, or belongs to a deleted user.
+export class InvalidRefreshTokenError extends Error {
+  constructor() {
+    super('Invalid refresh token');
+    this.name = 'InvalidRefreshTokenError';
   }
 }
 
@@ -66,17 +75,21 @@ const isTokenPayload = (payload: unknown): payload is TokenPayload =>
   isValidObjectId(payload._id);
 
 // Returns null when the token is invalid or expired.
-export const verifyAccessToken = (token: string): TokenPayload | null => {
+const verifyToken = (token: string, secret: string): TokenPayload | null => {
   try {
     // Only the algorithm we sign with, so a token can't choose a weaker one.
-    const payload: unknown = jwt.verify(token, authConfig.accessTokenSecret, {
-      algorithms: ['HS256'],
-    });
+    const payload: unknown = jwt.verify(token, secret, { algorithms: ['HS256'] });
     return isTokenPayload(payload) ? { _id: payload._id } : null;
   } catch {
     return null; // whatever the reason, the token can't be trusted
   }
 };
+
+export const verifyAccessToken = (token: string): TokenPayload | null =>
+  verifyToken(token, authConfig.accessTokenSecret);
+
+const verifyRefreshToken = (token: string): TokenPayload | null =>
+  verifyToken(token, authConfig.refreshTokenSecret);
 
 const createUser = async (
   input: RegisterInput,
@@ -133,4 +146,57 @@ export const login = async (input: LoginInput): Promise<LoginResult> => {
   if (saved.matchedCount === 0) throw new InvalidCredentialsError(); // deleted during the login
 
   return { accessToken, refreshToken, user: publicUser };
+};
+
+const activeUser = (_id: string): { _id: string; deletedAt: { $exists: false } } => ({
+  _id,
+  deletedAt: { $exists: false },
+});
+
+// A real token that isn't stored was already used, so someone may have stolen it: log out every device.
+const rejectReusedToken = async (_id: string): Promise<never> => {
+  await User.updateOne(activeUser(_id), { $set: { refreshTokens: [] } });
+  throw new InvalidRefreshTokenError();
+};
+
+// Exchanges a refresh token for a new pair. Each refresh token works only once.
+export const refresh = async (token: string): Promise<TokenPair> => {
+  const payload = verifyRefreshToken(token);
+  if (!payload) throw new InvalidRefreshTokenError();
+  const { _id } = payload;
+
+  const user = await User.findOne(activeUser(_id)).select('+refreshTokens').lean();
+  if (!user) throw new InvalidRefreshTokenError();
+
+  // Before the exchange, so if this fails the client can still use its token. That token is never cleaned up here:
+  // if it expired during this request, removing it would look like reuse and log out every device.
+  const expired = user.refreshTokens.filter(
+    (stored) => stored !== token && !verifyRefreshToken(stored),
+  );
+  if (expired.length > 0) {
+    await User.updateOne(activeUser(_id), { $pull: { refreshTokens: { $in: expired } } });
+  }
+
+  const accessToken = signAccessToken(_id);
+  const refreshToken = signRefreshToken(_id);
+  // Finding and replacing the old token is one step in the database, so two requests can't both use it.
+  const replaced = await User.updateOne(
+    { ...activeUser(_id), refreshTokens: token },
+    { $set: { 'refreshTokens.$': refreshToken } },
+  );
+  if (replaced.matchedCount === 0) return rejectReusedToken(_id);
+
+  return { accessToken, refreshToken };
+};
+
+// Logs out one device. Its access token still works until it expires.
+export const logout = async (token: string): Promise<void> => {
+  const payload = verifyRefreshToken(token);
+  if (!payload) throw new InvalidRefreshTokenError();
+
+  const removed = await User.updateOne(
+    { ...activeUser(payload._id), refreshTokens: token },
+    { $pull: { refreshTokens: token } },
+  );
+  if (removed.matchedCount === 0) await rejectReusedToken(payload._id);
 };

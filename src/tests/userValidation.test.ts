@@ -1,4 +1,5 @@
-import { validateLogin, validateRegister } from '../types/userValidation';
+import { validateLogin, validateRefreshToken, validateRegister } from '../types/userValidation';
+import { emailOfLength } from './helpers/authHelper';
 
 const valid = { email: 'dana@example.com', username: 'dana', password: 'S3cret-pass' };
 
@@ -29,6 +30,7 @@ describe('validateRegister', () => {
     ['password of 8 characters', { password: 'Abc-1234' }],
     ['password of exactly 72 bytes', { password: `S3cret-${'a'.repeat(65)}` }],
     ['multi-byte password of exactly 72 bytes', { password: `Abc-12${'א'.repeat(33)}` }],
+    ['email of 254 characters', { email: emailOfLength(254) }],
     ['email with a subdomain', { email: 'dana@mail.example.co.il' }],
   ])('accepts a %s', (_name, change) => {
     expect(validateRegister({ ...valid, ...change }).ok).toBe(true);
@@ -40,6 +42,7 @@ describe('validateRegister', () => {
     ['username with a dot', { username: 'da.na' }, 'username'],
     ['email without a domain dot', { email: 'dana@example' }, 'email'],
     ['email with two @', { email: 'da@na@example.com' }, 'email'],
+    ['email of 255 characters', { email: emailOfLength(255) }, 'email'],
     ['blank email', { email: '   ' }, 'email'],
     ['reserved domain in any letter case', { email: 'x@Deleted.INVALID' }, 'email'],
     ['numeric password', { password: 12345678 }, 'password'],
@@ -115,4 +118,20 @@ describe('validateLogin', () => {
       details: { [field]: expect.any(String) as string },
     });
   });
+});
+
+describe('validateRefreshToken', () => {
+  it('returns the token exactly as sent', () => {
+    expect(validateRefreshToken({ refreshToken: 'a.b.c' })).toEqual({ ok: true, value: 'a.b.c' });
+  });
+
+  it.each([[undefined], [null], [{}], [{ refreshToken: '' }], [{ refreshToken: { $ne: null } }]])(
+    'rejects body %j',
+    (body) => {
+      expect(validateRefreshToken(body)).toEqual({
+        ok: false,
+        details: { refreshToken: 'Required' },
+      });
+    },
+  );
 });

@@ -1,3 +1,4 @@
+import { inspect } from 'node:util';
 import express from 'express';
 import request from 'supertest';
 import * as authController from '../controllers/authController';
@@ -12,12 +13,16 @@ jest.mock('../services/authService', () => ({
   ...jest.requireActual<typeof authService>('../services/authService'),
   register: jest.fn(),
   login: jest.fn(),
+  refresh: jest.fn(),
+  logout: jest.fn(),
   verifyAccessToken: jest.fn(),
 }));
 jest.mock('../services/userService');
 
 const registerMock = jest.mocked(authService.register);
 const loginMock = jest.mocked(authService.login);
+const refreshMock = jest.mocked(authService.refresh);
+const logoutMock = jest.mocked(authService.logout);
 const verifyMock = jest.mocked(authService.verifyAccessToken);
 const findMock = jest.mocked(userService.findActiveById);
 
@@ -25,6 +30,7 @@ const findMock = jest.mocked(userService.findActiveById);
 const app = express();
 app.use(express.json());
 app.use('/auth', authRouter);
+app.use(errorHandler);
 
 const user: PublicUser = {
   _id: '6766f0a1c2d3e4f5a6b7c8d9',
@@ -126,6 +132,57 @@ describe('login', () => {
     const res = await request(app).post('/auth/login').send(loginBody);
     expect(res.status).toBe(500);
     expect(res.body).toEqual({ message: 'Internal server error' });
+  });
+});
+
+describe('refreshToken', () => {
+  it('returns 200 with the new pair of tokens', async () => {
+    const pair = { accessToken: 'new-access', refreshToken: 'new-refresh' };
+    refreshMock.mockResolvedValue(pair);
+    const res = await request(app).post('/auth/refreshToken').send({ refreshToken: 'old' });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual(pair);
+    expect(refreshMock).toHaveBeenCalledWith('old');
+  });
+});
+
+describe('logout', () => {
+  it('returns 204 without a body', async () => {
+    logoutMock.mockResolvedValue(undefined);
+    const res = await request(app).post('/auth/logout').send({ refreshToken: 'old' });
+    expect(res.status).toBe(204);
+    expect(res.text).toBe('');
+    expect(logoutMock).toHaveBeenCalledWith('old');
+  });
+});
+
+describe.each([
+  ['/auth/refreshToken', refreshMock],
+  ['/auth/logout', logoutMock],
+] as const)('errors of %s', (path, serviceMock) => {
+  it('returns 400 and does not call the service when the token is missing', async () => {
+    const res = await request(app).post(path).send({});
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ message: 'Invalid input', details: { refreshToken: 'Required' } });
+    expect(serviceMock).not.toHaveBeenCalled();
+  });
+
+  it('returns 403 when the service refuses the token', async () => {
+    serviceMock.mockRejectedValue(new authService.InvalidRefreshTokenError());
+    const res = await request(app).post(path).send({ refreshToken: 'old' });
+    expect(res.status).toBe(403);
+    expect(res.body).toEqual({ message: 'Invalid or expired token' });
+  });
+
+  it('returns a generic 500 for an unexpected error, and never logs the token', async () => {
+    // Database errors can carry the query, and with it the token.
+    const error = Object.assign(new Error('db is down'), { query: 'secret-token' });
+    serviceMock.mockRejectedValue(error);
+    const res = await request(app).post(path).send({ refreshToken: 'secret-token' });
+    expect(res.status).toBe(500);
+    expect(res.body).toEqual({ message: 'Internal server error' });
+    expect(consoleError).toHaveBeenCalledTimes(1);
+    expect(inspect(consoleError.mock.calls)).not.toContain('secret-token');
   });
 });
 

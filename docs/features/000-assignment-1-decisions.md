@@ -210,7 +210,7 @@ Unique: `movie` + `user`. A second POST → 409; change the review with PUT. Own
 
 | Field             | Rules                                                                                                                                                                                                                                                                               |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `email`           | Required, unique, lowercase, valid format. Registration rejects `@deleted.invalid` (reserved for deleted users) → 400                                                                                                                                                               |
+| `email`           | Required, unique, lowercase, valid format, max 254 characters after trimming. Registration rejects `@deleted.invalid` (reserved for deleted users) → 400                                                                                                                            |
 | `username`        | Required, unique ignoring case, 3–30 characters: letters, digits, `_` and `-`. Shown next to reviews                                                                                                                                                                                |
 | `password`        | Min 8 characters, max 72 bytes (bcrypt's limit), with at least one capital letter (A-Z), one digit (0-9) and one symbol (not a letter, digit or whitespace). Checked before hashing, at registration only: login doesn't check these rules. Stored as a bcrypt hash, never returned |
 | `role`            | `user` or `admin`, default `user`                                                                                                                                                                                                                                                   |
@@ -240,7 +240,7 @@ The `email`, `username` and `password` validators, including `required`, apply o
 - **Why 403:** we follow the lecture. The common alternative is 401 for invalid or expired tokens. The `message` tells a bad
   token apart from "not allowed", so a client knows when to refresh.
 - A refresh token is replaced on every use, and carries a random `jti` so that no two are identical.
-- Refresh and logout: a missing token → 400; an invalid, expired or reused token → 403. Reuse revokes **all** of that user's
+- Refresh and logout: a missing token → 400; an invalid, expired or reused token, or one of a deleted user → 403. Reuse revokes **all** of that user's
   tokens. That needs a valid signature, because otherwise we don't know whose token it is.
 - Login uses email + password. A wrong email and a wrong password return the same error.
 
