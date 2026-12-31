@@ -65,3 +65,16 @@ Authorization: JWT PASTE_ACCESS_TOKEN_HERE
 
 ### Who am I, without a token (401)
 GET http://localhost:3000/auth/me
+
+### Refresh: get a new pair of tokens. Paste the refreshToken from "Log in"
+### Send it twice: the second time gives 403 and logs out every device
+POST http://localhost:3000/auth/refreshToken
+Content-Type: application/json
+
+{ "refreshToken": "PASTE_REFRESH_TOKEN_HERE" }
+
+### Log out this device (204). Paste the newest refreshToken
+POST http://localhost:3000/auth/logout
+Content-Type: application/json
+
+{ "refreshToken": "PASTE_REFRESH_TOKEN_HERE" }

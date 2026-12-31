@@ -168,21 +168,21 @@ Access tokens live 3 seconds in tests, so each test logs in for itself instead o
 
 ### PR 1
 
-- [ ] **E2E** (register: `auth.e2e.test.ts`; refresh and logout: `authSessions.e2e.test.ts`)
+- [x] **E2E** (register: `auth.e2e.test.ts`; refresh and logout: `authSessions.e2e.test.ts`)
   - [x] Register: 254-character email → 201, 255 → 400, 254 plus surrounding spaces → 201
-  - [ ] Refresh: 200 with exactly two new tokens; the new access token works on `/auth/me`; the new refresh token works too
-  - [ ] Real expiry, as in the lecture: wait until the access token expires → 403 → refresh → 200
-  - [ ] Reuse: old token → 403, and then the newest token and another device's token → 403 as well
-  - [ ] Two simultaneous refreshes with one token: exactly one 200, one 403, and no tokens left
-  - [ ] Logout: 204 with an empty body; that token can't refresh; another device still can
-  - [ ] Logout with a used token → 403 and every token is removed
-  - [ ] Both routes: 400 for missing, empty, object and no body; 403 for garbage, expired, access token, deleted user
-  - [ ] A garbage or expired token doesn't remove any stored token
-  - [ ] Refresh removes expired tokens from the database and keeps the other devices' tokens
-- [ ] **Controller** (mock: `authService`): error → status; an unexpected error → generic 500, and no token in the log
-- [ ] **Service** (mock: `User`; real `jsonwebtoken`): the update matches the old token and "not deleted"; nothing matched → clears all;
+  - [x] Refresh: 200 with exactly two new tokens; the new access token works on `/auth/me`; the new refresh token works too
+  - [x] Real expiry, as in the lecture: wait until the access token expires → 403 → refresh → 200
+  - [x] Reuse: old token → 403, and then the newest token and another device's token → 403 as well
+  - [x] Two simultaneous refreshes with one token: exactly one 200, one 403, and no tokens left
+  - [x] Logout: 204 with an empty body; that token can't refresh; another device still can
+  - [x] Logout with a used token → 403 and every token is removed
+  - [x] Both routes: 400 for missing, empty, object and no body; 403 for garbage, expired, access token, deleted user
+  - [x] A garbage or expired token doesn't remove any stored token
+  - [x] Refresh removes expired tokens from the database and keeps the other devices' tokens
+- [x] **Controller** (mock: `authService`): error → status; an unexpected error → generic 500, and no token in the log
+- [x] **Service** (mock: `User`; real `jsonwebtoken`): the update matches the old token and "not deleted"; nothing matched → clears all;
       invalid token → no database call
-- [ ] **Validation**: email 254/255, also through the model and `loadSeedAdminConfig`; `validateRefreshToken`
+- [x] **Validation**: email 254/255, also through the model and `loadSeedAdminConfig`; `validateRefreshToken`
 
 ### PR 2
 
@@ -253,7 +253,7 @@ Not applicable: no AI in this feature.
 - [x] Email limit: tests RED → GREEN, 000 updated
 - [x] E2E RED (refresh, logout)
 - [x] Layers GREEN: controller ☑ service ☑
-- [ ] `requests.rest`, Swagger or a comment on #11
+- [x] `requests.rest`, Swagger or a comment on #11
 - [ ] `npm run check` and `/review-changes` passed
 - [ ] Approved by every current collaborator, merged, branch deleted
 
