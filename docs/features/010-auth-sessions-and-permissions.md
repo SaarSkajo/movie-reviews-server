@@ -186,19 +186,19 @@ Access tokens live 3 seconds in tests, so each test logs in for itself instead o
 
 ### PR 2
 
-- [ ] **E2E (`users.e2e.test.ts`)**
-  - [ ] Both routes: guest 401, bad token 403, normal user 403; a normal user also gets 403 for an unknown or malformed id
-  - [ ] List: exact body, newest first, no deleted users in `items` or `total`, no private fields
-  - [ ] Paging: defaults, second page, past the end; 400 for `0`, `-1`, `1.5`, `abc`, empty, repeated, `limit=101` and a huge `page`
-  - [ ] Delete: 204; then login → 401, access token → 401, refresh → 403; a second delete → 404
-  - [ ] The deleted user's email and username can be registered again
-  - [ ] Delete yourself → 403 and still active, also with the id in uppercase
-  - [ ] 400 malformed id, 404 unknown id
-- [ ] **Database test** (asked for in #16): load with `findById`, soft-delete through the service, then read the **raw** document:
+- [x] **E2E (`users.e2e.test.ts`)**
+  - [x] Both routes: guest 401, bad token 403, normal user 403; a normal user also gets 403 for an unknown or malformed id
+  - [x] List: exact body, newest first, no deleted users in `items` or `total`, no private fields
+  - [x] Paging: defaults, second page, past the end; 400 for `0`, `-1`, `1.5`, `abc`, empty, repeated, `limit=101` and a huge `page`
+  - [x] Delete: 204; then login → 401, access token → 401, refresh → 403; a second delete → 404
+  - [x] The deleted user's email and username can be registered again
+  - [x] Delete yourself → 403 and still active, also with the id in uppercase
+  - [x] 400 malformed id, 404 unknown id
+- [x] **Database test** (asked for in #16): load with `findById`, soft-delete through the service, then read the **raw** document:
       no `password`, empty `refreshTokens`, `deletedAt` set, email and username replaced
-- [ ] **Database test**: two simultaneous deletes → one succeeds, one `UserNotFoundError`
-- [ ] **Middleware / controller / service** (lower layer mocked): `requireAdmin`; error → status; `parsePaging` limits
-- [ ] **Helper:** `loginAsAdmin(app)` in `authHelper.ts`
+- [x] **Database test**: two simultaneous deletes → one succeeds, one `UserNotFoundError`
+- [x] **Middleware / controller / service** (lower layer mocked): `requireAdmin`; error → status; `parsePaging` limits
+- [x] **Helper:** `loginAsAdmin(app)` in `authHelper.ts`
 
 ### PR 3
 
@@ -234,6 +234,8 @@ Not applicable: no AI in this feature.
 - **PR 3 will probably exceed 400 lines**, because most movie tests need a token. The application code stays small.
 - **Mongoose behaviour to prove, not assume:** that `$unset` reaches a field that wasn't loaded, and that `$where` blocks a second
   delete. If the second save fails, Mongoose may throw either `VersionError` or `DocumentNotFoundError`, so we handle both.
+  **Result (PR 2):** both are proven in `userService.db.test.ts`. Resetting `refreshTokens` also makes Mongoose check the document's
+  version, so either guard alone blocks the second delete. We keep `$where` because it states the rule explicitly.
 - **Not loading `refreshTokens` before a soft delete is on purpose**: if it were loaded and already empty, Mongoose would see no
   change, and a login at that moment could leave a token behind.
 
@@ -254,15 +256,15 @@ Not applicable: no AI in this feature.
 - [x] E2E RED (refresh, logout)
 - [x] Layers GREEN: controller ☑ service ☑
 - [x] `requests.rest`, Swagger or a comment on #11
-- [ ] `npm run check` and `/review-changes` passed
-- [ ] Approved by every current collaborator, merged, branch deleted
+- [x] `npm run check` and `/review-changes` passed
+- [x] Approved by every current collaborator, merged, branch deleted
 
 **PR 2**
 
-- [ ] E2E RED (`/users`)
-- [ ] Layers GREEN: middleware ☐ controller ☐ service ☐ database tests ☐
-- [ ] `requests.rest`, Swagger or a comment on #11
-- [ ] `npm run check` and `/review-changes` passed
+- [x] E2E RED (`/users`)
+- [x] Layers GREEN: middleware ☑ controller ☑ service ☑ database tests ☑
+- [x] `requests.rest`, Swagger or a comment on #11
+- [x] `npm run check` and `/review-changes` passed
 - [ ] PR merged, branch deleted
 
 **PR 3**

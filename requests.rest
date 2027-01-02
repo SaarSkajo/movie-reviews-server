@@ -78,3 +78,12 @@ POST http://localhost:3000/auth/logout
 Content-Type: application/json
 
 { "refreshToken": "PASTE_REFRESH_TOKEN_HERE" }
+
+### Admin routes: run `npm run seed:admin`, log in as that admin, and paste the accessToken below
+### List the active users, newest first (page starts at 1, limit is at most 100)
+GET http://localhost:3000/users?page=1&limit=20
+Authorization: JWT PASTE_ADMIN_ACCESS_TOKEN_HERE
+
+### Delete a user (204, the second time: 404). With your own id: 403
+DELETE http://localhost:3000/users/PASTE_USER_ID_HERE
+Authorization: JWT PASTE_ADMIN_ACCESS_TOKEN_HERE
