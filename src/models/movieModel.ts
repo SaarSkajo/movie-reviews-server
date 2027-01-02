@@ -39,7 +39,7 @@ export const GENRES: readonly string[] = [
 ];
 
 // Strength 2 ignores letter case, so "Heat" and "HEAT" count as the same title.
-const TITLE_COLLATION = { locale: 'en', strength: 2 } as const;
+export const TITLE_COLLATION = { locale: 'en', strength: 2 } as const;
 
 const isValidYear = (year: number): boolean =>
   Number.isInteger(year) && year >= 1888 && year <= new Date().getFullYear() + 5;

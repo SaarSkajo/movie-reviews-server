@@ -154,14 +154,19 @@ describe('GET /movies', () => {
   it('returns 200 with an empty list when there are no movies', async () => {
     const res = await request(app).get('/movies');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual([]);
+    expect(res.body).toEqual({ items: [], total: 0, page: 1, limit: 20 });
   });
 
   it('returns 200 with the saved movies', async () => {
     const { _id: id } = await createMovie(app);
     const res = await request(app).get('/movies');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual([{ ...validMovie, ...serverFields, _id: id }]);
+    expect(res.body).toEqual({
+      items: [{ ...validMovie, ...serverFields, _id: id }],
+      total: 1,
+      page: 1,
+      limit: 20,
+    });
   });
 });
 
