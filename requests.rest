@@ -3,8 +3,14 @@ GET http://localhost:3000/health
 
 ###
 
-### List all movies
+### List all movies, newest first (20 in a page)
 GET http://localhost:3000/movies
+
+### Search movies (also: title, director, actor, year, maxYear)
+GET http://localhost:3000/movies?genre=drama&minYear=1990&sort=title&page=1&limit=5
+
+### A bad search: 400 with details
+GET http://localhost:3000/movies?minYear=abc&limit=500
 
 ### Create a movie (copy the _id from the response into the requests below)
 POST http://localhost:3000/movies
